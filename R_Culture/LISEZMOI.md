@@ -190,3 +190,12 @@ Nouvelle catégorie à cocher dans le salon (même fonctionnement que les mini-j
 
 ## Inviter des amis avec un lien
 Dans le salon, le bouton **« Copier le lien d'invitation »** donne une adresse du type `https://ton-site.onrender.com/?salle=ABCD` : l'ami l'ouvre, choisit son pseudo, clique « Rejoindre ». N'importe quel joueur peut créer une partie et en devient l'hôte.
+
+
+## Version 8
+- **Spectateurs de duel** : les autres joueurs voient en direct la progression des deux duellistes.
+- **Écriture automatique** : à chaque question, le curseur est déjà dans la case ; taper au clavier suffit (plus besoin de cliquer).
+- **Nouveaux mini-jeux** (Réflexes et Duels) : Taupes, Simon, Calcul éclair ; et dans Mini-jeux : Arène en feu (saut, barre de feu, fusées).
+- **Survie astéroïdes** : astéroïdes de tous les côtés après ~12 s, et une météorite géante (moitié de l'écran) vers la fin.
+- **Listes à compléter** : 23 listes de plus (48 au total).
+- **Malus** : option dans le salon (case « Activer les malus » + choix des malus). Tous les 4 questions chaque joueur gagne une carte, jouable via le bouton « 🎴 Malus » (en bas à droite) : chrono réduit, gel 5 s, écran flou, écran à l'envers, sans effacer, vol de 0,25 pt, bouclier.

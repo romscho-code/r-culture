@@ -87,6 +87,58 @@ Seine
 Loire
 Rhône ; Rhone
 Garonne
+
+# Cite les 9 pays voisins de l'Allemagne
+France
+Pologne
+Autriche
+Suisse
+Pays-Bas ; Hollande
+Belgique
+Danemark
+République tchèque ; Tchéquie ; Republique tcheque
+Luxembourg
+# Cite les 5 plus grands pays d'Afrique par la superficie
+Algérie ; Algerie
+République démocratique du Congo ; RDC ; Congo RDC ; Republique democratique du Congo
+Soudan
+Libye
+Tchad
+# Cite les 5 pays nordiques
+Suède ; Suede
+Norvège ; Norvege
+Danemark
+Finlande
+Islande
+# Cite les 5 Grands Lacs d'Amérique du Nord
+Michigan
+Ontario
+Supérieur ; Superieur ; lac Supérieur
+Huron
+Érié ; Erie
+# Cite les 4 nations du Royaume-Uni
+Angleterre
+Écosse ; Ecosse
+Pays de Galles ; Galles
+Irlande du Nord
+# Cite les 5 départements d'outre-mer français
+Guadeloupe
+Martinique
+La Réunion ; Réunion ; Reunion ; La Reunion
+Guyane
+Mayotte
+# Cite les 5 pays d'Asie les plus peuplés
+Chine
+Inde
+Indonésie ; Indonesie
+Pakistan
+Bangladesh
+# Cite les 5 pays francophones d'Europe
+France
+Belgique
+Suisse
+Luxembourg
+Monaco
 `;
 
 const DIVERTISSEMENT = `
@@ -144,6 +196,51 @@ Amazon
 Apple
 Microsoft
 Facebook ; Meta
+
+# Cite les 12 signes du zodiaque
+Lion
+Balance
+Taureau
+Cancer
+Poissons
+Verseau
+Scorpion
+Vierge
+Bélier ; Belier
+Gémeaux ; Gemeaux
+Capricorne
+Sagittaire
+# Cite les 4 membres du groupe Queen
+Freddie Mercury ; Mercury
+Brian May ; May
+Roger Taylor ; Taylor
+John Deacon ; Deacon
+# Cite les 6 types de pièces du jeu d'échecs
+Roi
+Dame ; Reine
+Pion
+Tour
+Fou
+Cavalier
+# Cite les 5 couleurs des anneaux olympiques
+Bleu
+Rouge
+Vert
+Jaune
+Noir
+# Cite les 4 Mousquetaires
+Athos
+Porthos
+Aramis
+D'Artagnan ; Artagnan ; d artagnan
+# Cite les 7 péchés capitaux
+Colère ; Colere
+Paresse
+Gourmandise
+Orgueil
+Avarice
+Envie
+Luxure
 `;
 
 const SCIENCE = `
@@ -180,6 +277,63 @@ Ouïe ; Ouie ; Audition ; Entendre
 Toucher
 Odorat
 Goût ; Gout
+
+# Cite les 6 premiers éléments du tableau périodique
+Hydrogène ; Hydrogene
+Hélium ; Helium
+Carbone
+Lithium
+Bore
+Béryllium ; Beryllium
+# Cite les 4 groupes sanguins
+A
+B
+AB
+O
+# Cite les 4 bases de l'ADN
+Adénine ; Adenine
+Thymine
+Cytosine
+Guanine
+# Cite les 5 grandes classes de vertébrés
+Mammifères ; Mammiferes
+Oiseaux
+Poissons
+Reptiles
+Amphibiens
+# Cite les 4 planètes géantes du système solaire
+Jupiter
+Saturne
+Uranus
+Neptune
+# Cite les 4 planètes telluriques du système solaire
+Terre
+Mars
+Vénus ; Venus
+Mercure
+# Cite les 7 unités de base du Système international
+Mètre ; Metre
+Seconde
+Kilogramme
+Ampère ; Ampere
+Kelvin
+Mole
+Candela
+# Cite les 6 gaz nobles
+Hélium ; Helium
+Néon ; Neon
+Argon
+Krypton
+Xénon ; Xenon
+Radon
+# Cite les 7 lettres utilisées en chiffres romains
+I
+V
+X
+L
+C
+D
+M
 `;
 
 module.exports = { MONDE, DIVERTISSEMENT, SCIENCE };

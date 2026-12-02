@@ -306,3 +306,32 @@ kbd{font:600 12px "Segoe UI",system-ui;background:#fff;border:1px solid var(--tr
 #vue-jeu.liste .consigne{flex:none !important;margin:0 !important;max-width:none !important;align-items:flex-start !important;text-align:left !important}
 #vue-jeu.liste .consigne h2{font-size:34px !important}
 #vue-jeu.liste.revele #liste-panel{display:none}
+
+/* v8 : nouveaux mini-jeux */
+.mj-taupes{display:grid;grid-template-columns:repeat(3,90px);gap:12px;justify-content:center;margin:14px 0}
+.mj-trou{width:90px;height:90px;border-radius:50%;background:#3b2a1a;border:4px solid #1f1409;font-size:44px;cursor:crosshair;transition:transform .08s;line-height:1}
+.mj-trou.haut{background:#7a5230;transform:scale(1.08)}
+.mj-trou.touche{background:#22c55e}
+.mj-simon{display:grid;grid-template-columns:repeat(2,130px);gap:12px;justify-content:center;margin:14px 0}
+.mj-case-simon{width:130px;height:130px;border-radius:18px;border:0;opacity:.45;cursor:pointer;transition:opacity .1s,transform .1s}
+.mj-case-simon.allume{opacity:1;transform:scale(1.06);box-shadow:0 0 28px #fff8}
+.mj-calc{font-size:2rem;text-align:center;width:160px;margin:10px auto;display:block;padding:8px;border-radius:10px}
+.mj-calc.faux{outline:3px solid #ef4444;animation:secoue .3s}
+@keyframes secoue{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.spec-duel{display:flex;gap:16px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+.spec-joueur{background:#0003;border-radius:12px;padding:12px 20px;min-width:200px}
+.spec-joueur b{display:block;font-size:1.1rem}.spec-joueur .spec-val{font-size:1.6rem;margin-top:6px}
+.spec-joueur.fini{outline:2px solid #22c55e}
+/* malus */
+body.fx-flou #vue-jeu .cadre-media,body.fx-flou #sujet,body.fx-flou #consigne{filter:blur(7px)}
+body.fx-miroir #vue-jeu{transform:rotate(180deg)}
+.bandeau-malus{background:#7f1d1d;color:#fff;padding:8px 12px;border-radius:10px;margin:8px 0;font-weight:700;text-align:center}
+.flux-malus{position:fixed;left:12px;bottom:12px;max-width:340px;display:flex;flex-direction:column;gap:6px;z-index:50;pointer-events:none}
+.flux-malus div{background:#111d;color:#fff;padding:8px 12px;border-radius:10px;font-size:.9rem;animation:fonduflux 8s forwards}
+@keyframes fonduflux{0%{opacity:0;transform:translateY(10px)}8%{opacity:1;transform:none}85%{opacity:1}100%{opacity:0}}
+#btn-malus{position:fixed;right:14px;bottom:14px;z-index:40}
+.modale-malus{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:60}
+.modale-malus .boite{background:#1e293b;border-radius:16px;padding:20px;max-width:440px;width:92%}
+.modale-malus .liste{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.modale-malus button.sel{outline:3px solid #facc15}
+.btn.secondaire{background:#334155}

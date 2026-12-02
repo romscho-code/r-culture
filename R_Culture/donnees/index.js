@@ -213,6 +213,7 @@ function anagrammes() {
 // Chaque manche « mini-jeu » : explication, tout le monde clique « OK », puis le jeu se lance. Classement → points selon le nombre de joueurs.
 const MINIJEUX = {
   frappe: { nom: "Frappe rapide", type: "Mini-jeux · Frappe rapide", detail: "Frappe rapide : le plus de mots recopiés en 45 secondes", desc: "Recopie le plus de mots possible en 45 s." },
+  arene: { nom: "Arène en feu", type: "Mini-jeux · Arène en feu", detail: "Arène en feu : survivre le plus longtemps sur la plate-forme", desc: "Saute au-dessus de la barre de feu et esquive les fusées (40 s max)." },
   asteroides: { nom: "Survie astéroïdes", type: "Mini-jeux · Survie astéroïdes", detail: "Survie astéroïdes : le vaisseau qui tient le plus longtemps gagne", desc: "Esquive les astéroïdes le plus longtemps possible." },
   duel: { nom: "Duel western", type: "Mini-jeux · Duel western", detail: "Duel western : le tireur le plus rapide gagne", desc: "Tire au signal : 5 duels, le plus rapide gagne." }
 };
@@ -220,6 +221,9 @@ const REFLEXES = {
   cible: { nom: "Premier clic", type: "Réflexes · Premier clic", detail: "Premier clic : celui qui clique le plus vite sur la cible gagne", desc: "Une cible apparaît quelque part : clique dessus le plus vite possible (5 cibles)." },
   chaine: { nom: "Cibles en chaîne", type: "Réflexes · Cibles en chaîne", detail: "Cibles en chaîne : 15 cibles touchées le plus vite possible", desc: "Touche 15 cibles à la suite, le plus rapide gagne." },
   pile: { nom: "Pile à l'heure", type: "Réflexes · Pile à l'heure", detail: "Pile à l'heure : stopper le chrono au plus près du temps demandé", desc: "Clique au plus près du temps demandé (ex. 2,00 s), chrono caché à la fin." },
+  taupes: { nom: "Taupes", type: "Réflexes · Taupes", detail: "Taupes : le plus de taupes touchées en 30 secondes", desc: "Tape les taupes qui sortent des trous pendant 30 s." },
+  simon: { nom: "Simon", type: "Réflexes · Simon", detail: "Simon : répéter la plus longue suite de couleurs", desc: "Mémorise et répète une suite de couleurs de plus en plus longue." },
+  calcul: { nom: "Calcul éclair", type: "Réflexes · Calcul éclair", detail: "Calcul éclair : 8 opérations résolues le plus vite possible", desc: "8 petits calculs de tête, le plus rapide gagne." },
   couleur: { nom: "Mot-couleur", type: "Réflexes · Mot-couleur", detail: "Mot-couleur : cliquer la couleur d'écriture, pas le mot lu", desc: "Clique la couleur dans laquelle le mot est écrit (pas ce qu'il dit !)." }
 };
 Object.assign(MINIJEUX, REFLEXES);
@@ -257,7 +261,7 @@ CATEGORIES.push({
 });
 CATEGORIES.push({
   id: "minijeux", nom: "Mini-jeux", desc: "Parties rapides à jouer ensemble : le classement donne les points (solo ou à plusieurs).",
-  sous: ["frappe", "asteroides", "duel"].map(k => [k, MINIJEUX[k]]).map(([id, m]) => ({ id, nom: m.nom, desc: m.desc, defaut: true, n: 12, fabrique: () => [elementsMiniJeu(id)] }))
+  sous: ["frappe", "asteroides", "arene", "duel"].map(k => [k, MINIJEUX[k]]).map(([id, m]) => ({ id, nom: m.nom, desc: m.desc, defaut: true, n: 12, fabrique: () => [elementsMiniJeu(id)] }))
 });
 
 CATEGORIES.push({
@@ -271,6 +275,9 @@ const DUELS = {
   corde: { nom: "Tir à la corde", type: "Duels · Tir à la corde", detail: "Tir à la corde : le plus de coups en 10 secondes", desc: "Martèle Espace (ou clique) le plus de fois possible en 10 s." },
   cible: { nom: "Duel de cibles", type: "Duels · Duel de cibles", detail: "Duel de cibles : le plus rapide sur 5 cibles", desc: "5 cibles à toucher, le plus rapide l'emporte." },
   pile: { nom: "Duel de précision", type: "Duels · Duel de précision", detail: "Duel de précision : le plus proche du temps demandé", desc: "Stoppe le chrono au plus près du temps demandé." },
+  taupes: { nom: "Duel de taupes", type: "Duels · Duel de taupes", detail: "Duel de taupes : le plus de taupes touchées", desc: "Même taupes pour les deux, le plus de touches l'emporte." },
+  simon: { nom: "Duel Simon", type: "Duels · Duel Simon", detail: "Duel Simon : la plus longue suite mémorisée", desc: "Qui retient la plus longue suite de couleurs ?" },
+  calcul: { nom: "Duel de calcul", type: "Duels · Duel de calcul", detail: "Duel de calcul : 8 opérations, le plus rapide gagne", desc: "8 calculs de tête, le plus rapide l'emporte." },
   couleur: { nom: "Duel mot-couleur", type: "Duels · Duel mot-couleur", detail: "Duel mot-couleur : la couleur d'écriture, vite et sans erreur", desc: "Clique la couleur d'écriture des mots, sans te tromper." }
 };
 CATEGORIES.push({
