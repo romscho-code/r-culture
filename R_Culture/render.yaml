@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: r-culture
+    runtime: node
+    plan: free
+    buildCommand: echo "rien à installer"
+    startCommand: node server.js

@@ -1,0 +1,290 @@
+// R_Culture — mini-jeux (frappe rapide, survie astéroïdes, duel western)
+// Tous les joueurs reçoivent la même « graine » : mêmes mots, mêmes astéroïdes, mêmes délais → classement équitable.
+// Le client envoie seulement son score final ; le serveur le plafonne et calcule les points.
+const MiniJeux = (() => {
+  const $ = s => document.querySelector(s);
+  let actif = null; // { arreter() }
+
+  function rng(graine) {                   // mulberry32
+    let a = graine >>> 0;
+    return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  const sansAccent = t => String(t).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+
+  const MOTS = ("maison jardin soleil voiture chemin fenêtre lumière montagne rivière orange banane fromage chocolat bateau avion train vélo école livre cahier stylo crayon table chaise lampe miroir tapis porte escalier cuisine salon chambre garage voisin ami famille enfant parent village ville pays océan plage sable vague nuage orage neige hiver printemps été automne forêt arbre feuille fleur oiseau cheval chien chat souris lapin renard loup ours poisson tortue serpent étoile lune planète fusée robot ordinateur clavier écran musique guitare piano tambour chanson danse théâtre cinéma voyage valise billet musée château pirate trésor dragon chevalier magicien sorcière aventure mystère courage vitesse énergie silence couleur rouge bleu vert jaune violet blanc noir gris rapide lent grand petit joyeux calme fort léger lourd chaud froid doux sucré salé pomme poire fraise cerise citron melon tomate carotte salade soupe gâteau bonbon pain beurre lait café thé jus eau glace feu terre air vent pluie arc-en-ciel horloge minute seconde matin midi soir nuit semaine mois année demain hier toujours jamais parfois souvent ensemble équipe victoire défi record partie joueur manette niveau score bonus").split(" ");
+
+  const s2 = v => (v / 1000).toFixed(2).replace(".", ",");
+  const libelle = (jeu, v) => jeu === "corde" ? `${v} coups` : jeu === "pile" ? `écart total ${s2(v)} s` : ["cible", "chaine", "couleur"].includes(jeu) ? `${s2(v)} s` : jeu === "frappe" ? `${v} mot${v > 1 ? "s" : ""}` : jeu === "asteroides" ? `${(v / 1000).toFixed(1).replace(".", ",")} s de survie` : `${(v / 1000).toFixed(2).replace(".", ",")} s au total`;
+
+  function arreter() { if (actif) { actif.arreter(); actif = null; } }
+
+  // attend le départ (heure locale « debut »), affiche 3-2-1, puis lance le jeu
+  function demarrer(jeu, graine, debutLocal, duree, fini, bip) {
+    arreter();
+    const scene = $("#mj-scene"), deco = $("#mj-decompte"), info = $("#mj-info"), temps = $("#mj-temps");
+    scene.replaceChildren(); info.textContent = ""; temps.textContent = "";
+    let mort = false, raf = null, iv = null, fin = null, termine = false;
+    const nettoyages = [];
+    const ecoute = (cible, ev, f) => { cible.addEventListener(ev, f); nettoyages.push(() => cible.removeEventListener(ev, f)); };
+    const terminer = score => { if (termine) return; termine = true; arreterTout(); fini(Math.max(0, Math.round(score))); };
+    const arreterTout = () => { mort = true; cancelAnimationFrame(raf); clearInterval(iv); clearTimeout(fin); nettoyages.forEach(f => f()); deco.classList.add("cache"); };
+    actif = { arreter: () => { arreterTout(); } };
+
+    const jeux = { corde, frappe, asteroides, duel, cible, chaine, pile, couleur };
+    deco.classList.remove("cache");
+    let dernier = null;
+    iv = setInterval(() => {
+      const reste = debutLocal - Date.now();
+      if (reste > 0) {
+        const n = Math.ceil(reste / 1000);
+        if (n !== dernier) { dernier = n; deco.className = "mj-decompte"; deco.textContent = n; bip && bip([[n === 1 ? 880 : 520, 0.15]], "square", 0.08); }
+        return;
+      }
+      clearInterval(iv); iv = null;
+      deco.classList.add("cache");
+      bip && bip([[1040, 0.3]], "square", 0.08);
+      const t0 = Date.now();
+      const finTemps = t0 + duree;
+      temps.textContent = Math.ceil(duree / 1000) + " s";
+      const boucleTemps = setInterval(() => { temps.textContent = Math.max(0, Math.ceil((finTemps - Date.now()) / 1000)) + " s"; }, 200);
+      nettoyages.push(() => clearInterval(boucleTemps));
+      jeux[jeu]({ scene, info, rng: rng(graine), bip, terminer, ecoute, t0, duree, finTemps, vivant: () => !mort, raf: f => { raf = requestAnimationFrame(f); }, minuteur: f => { fin = setTimeout(f, duree + 100); } });
+    }, 100);
+  }
+
+  // ---------- frappe rapide ----------
+  function frappe(c) {
+    const r = c.rng, suite = [];
+    const pioche = () => { let m; do m = MOTS[Math.floor(r() * MOTS.length)]; while (suite.length && suite[suite.length - 1] === m); return m; };
+    for (let i = 0; i < 400; i++) suite.push(pioche());
+    let i = 0, score = 0;
+    const root = document.createElement("div"); root.className = "mj-frappe";
+    root.innerHTML = '<div class="mj-mot"></div><div class="mj-suite"></div><input autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="Tape le mot ici…"><div class="mj-compteur"></div>';
+    c.scene.append(root);
+    const mot = root.querySelector(".mj-mot"), apres = root.querySelector(".mj-suite"), champ = root.querySelector("input"), cpt = root.querySelector(".mj-compteur");
+    const maj = () => {
+      const cible = suite[i], tape = sansAccent(champ.value.trim());
+      let k = 0; const cs = sansAccent(cible);
+      while (k < tape.length && k < cs.length && tape[k] === cs[k]) k++;
+      mot.innerHTML = ""; const b = document.createElement("span"); b.className = "bon"; b.textContent = cible.slice(0, k);
+      const rs = document.createElement("span"); rs.className = "reste"; rs.textContent = cible.slice(k); mot.append(b, rs);
+      apres.textContent = suite.slice(i + 1, i + 5).join("   ");
+      cpt.textContent = score + " mot" + (score > 1 ? "s" : "");
+      c.info.textContent = "Score : " + score;
+    };
+    const valider = () => {
+      if (sansAccent(champ.value.trim()) === sansAccent(suite[i])) { score++; i++; champ.value = ""; c.bip && c.bip([[880, 0.05]], "triangle", 0.05); }
+      else if (champ.value.trim()) { champ.classList.remove("faux"); void champ.offsetWidth; champ.classList.add("faux"); c.bip && c.bip([[160, 0.12]], "sawtooth", 0.05); }
+      maj();
+    };
+    c.ecoute(champ, "input", () => {
+      // dès que le mot est exact (même sans espace), on valide : plus rapide
+      if (sansAccent(champ.value.trim()) === sansAccent(suite[i]) && champ.value.length >= suite[i].length) valider(); else maj();
+    });
+    c.ecoute(champ, "keydown", ev => { if (ev.key === " " || ev.key === "Enter") { ev.preventDefault(); valider(); } });
+    maj(); champ.focus();
+    c.minuteur(() => { if (c.vivant()) c.terminer(score); });
+  }
+
+  // ---------- survie astéroïdes ----------
+  function asteroides(c) {
+    const L = 900, H = 520;
+    const cv = document.createElement("canvas"); cv.width = L; cv.height = H; c.scene.append(cv);
+    const g = cv.getContext("2d");
+    const r = c.rng;
+    // programme des astéroïdes : identique pour tous les joueurs
+    const prog = []; let t = 0.6;
+    while (t < c.duree / 1000 + 2) {
+      const vitesse = 170 + t * 9;
+      prog.push({ t, x: 30 + r() * (L - 60), rayon: 14 + r() * 26, vy: vitesse * (0.8 + r() * 0.5), vx: (r() - 0.5) * 90, forme: Array.from({ length: 9 }, () => 0.75 + r() * 0.4), rot: (r() - 0.5) * 3 });
+      t += Math.max(0.16, 0.75 - t * 0.014) * (0.7 + r() * 0.6);
+    }
+    const etoiles = Array.from({ length: 70 }, () => [r() * L, r() * H, 0.5 + r() * 1.6]);
+    const ast = []; let pi = 0;
+    const vaisseau = { x: L / 2, y: H - 70, r: 13 };
+    const touches = {};
+    const cle = ev => ({ ArrowLeft: "g", q: "g", a: "g", ArrowRight: "d", d: "d", ArrowUp: "h", z: "h", w: "h", ArrowDown: "b", s: "b" })[ev.key.length === 1 ? ev.key.toLowerCase() : ev.key];
+    c.ecoute(document, "keydown", ev => { const k = cle(ev); if (k) { touches[k] = true; ev.preventDefault(); } });
+    c.ecoute(document, "keyup", ev => { const k = cle(ev); if (k) touches[k] = false; });
+    let prec = performance.now(), temps = 0, fini = false;
+    const dessiner = () => {
+      g.fillStyle = "#0b1026"; g.fillRect(0, 0, L, H);
+      g.fillStyle = "#fff"; for (const [x, y, s] of etoiles) { g.globalAlpha = 0.35 + s / 3; g.fillRect((x + temps * 20 * s) % L, (y + temps * 40 * s) % H, s, s); } g.globalAlpha = 1;
+      for (const a of ast) {
+        g.save(); g.translate(a.x, a.y); g.rotate(a.ang); g.beginPath();
+        a.forme.forEach((f, k) => { const th = k / a.forme.length * Math.PI * 2; const px = Math.cos(th) * a.rayon * f, py = Math.sin(th) * a.rayon * f; k ? g.lineTo(px, py) : g.moveTo(px, py); });
+        g.closePath(); g.fillStyle = "#8a7f72"; g.fill(); g.strokeStyle = "#cfc6b8"; g.lineWidth = 2; g.stroke(); g.restore();
+      }
+      const v = vaisseau; g.save(); g.translate(v.x, v.y);
+      g.fillStyle = fini ? "#ff5a4f" : "#7dd3fc"; g.beginPath(); g.moveTo(0, -18); g.lineTo(13, 14); g.lineTo(0, 8); g.lineTo(-13, 14); g.closePath(); g.fill();
+      if (!fini) { g.fillStyle = "#fb923c"; g.beginPath(); g.moveTo(-5, 10); g.lineTo(0, 20 + Math.random() * 8); g.lineTo(5, 10); g.fill(); }
+      g.restore();
+    };
+    const boucle = now => {
+      if (!c.vivant() || fini) return;
+      const dt = Math.min(0.05, (now - prec) / 1000); prec = now; temps = (Date.now() - c.t0) / 1000;
+      const vit = 330;
+      vaisseau.x += ((touches.d ? 1 : 0) - (touches.g ? 1 : 0)) * vit * dt;
+      vaisseau.y += ((touches.b ? 1 : 0) - (touches.h ? 1 : 0)) * vit * dt;
+      vaisseau.x = Math.max(14, Math.min(L - 14, vaisseau.x)); vaisseau.y = Math.max(30, Math.min(H - 20, vaisseau.y));
+      while (pi < prog.length && prog[pi].t <= temps) { const p = prog[pi++]; ast.push({ ...p, y: -p.rayon, ang: 0 }); }
+      for (const a of ast) { a.y += a.vy * dt; a.x += a.vx * dt; a.ang += a.rot * dt; }
+      for (let k = ast.length - 1; k >= 0; k--) if (ast[k].y > H + 60) ast.splice(k, 1);
+      c.info.textContent = "Survie : " + temps.toFixed(1).replace(".", ",") + " s";
+      for (const a of ast) {
+        if (Math.hypot(a.x - vaisseau.x, a.y - vaisseau.y) < a.rayon * 0.82 + vaisseau.r * 0.7) {
+          fini = true; dessiner(); c.bip && c.bip([[200, 0.2], [120, 0.35]], "sawtooth", 0.1);
+          setTimeout(() => c.terminer(Math.min(c.duree, temps * 1000)), 700); return;
+        }
+      }
+      dessiner();
+      if (temps * 1000 >= c.duree) { fini = true; c.terminer(c.duree); return; }
+      c.raf(boucle);
+    };
+    c.raf(boucle);
+  }
+
+  // ---------- duel western ----------
+  function duel(c) {
+    const r = c.rng;
+    const delais = Array.from({ length: 5 }, () => 1500 + r() * 3000);
+    const zone = document.createElement("div"); zone.className = "mj-duel"; c.scene.append(zone);
+    let manche = 0, total = 0, signalA = null, attente = null, bloque = false;
+    const affiche = (grand, petit) => { zone.innerHTML = ""; const a = document.createElement("div"); a.className = "grand"; a.textContent = grand; const b = document.createElement("div"); b.className = "petit"; b.textContent = petit || ""; zone.append(a, b); };
+    const suivant = () => {
+      if (!c.vivant()) return;
+      if (manche >= 5) { c.terminer(total); return; }
+      zone.classList.remove("signal"); signalA = null; bloque = false;
+      affiche("🤠", `Duel ${manche + 1} / 5 — attends le signal…`);
+      c.info.textContent = `Total : ${(total / 1000).toFixed(2).replace(".", ",")} s`;
+      attente = setTimeout(() => { if (!c.vivant()) return; signalA = performance.now(); zone.classList.add("signal"); affiche("🔫 TIRE !", ""); c.bip && c.bip([[1200, 0.15]], "square", 0.1);
+        attente = setTimeout(() => { if (signalA && !bloque) resultat(1500, "Trop lent !"); }, 1500); }, delais[manche]);
+    };
+    const resultat = (ms, msg) => {
+      bloque = true; clearTimeout(attente); total += ms; manche++; zone.classList.remove("signal");
+      affiche(msg, "");
+      setTimeout(suivant, 1100);
+    };
+    const tir = ev => {
+      if (ev && ev.type === "keydown") { if (ev.key !== " " && ev.key !== "Enter") return; ev.preventDefault(); }
+      if (bloque || !c.vivant()) return;
+      if (signalA === null) { c.bip && c.bip([[150, 0.3]], "sawtooth", 0.1); resultat(1000, "Trop tôt ! +1 s"); return; }
+      const ms = Math.max(100, Math.round(performance.now() - signalA));
+      c.bip && c.bip([[600, 0.05], [300, 0.15]], "square", 0.1);
+      resultat(ms, ms + " ms");
+    };
+    c.ecoute(zone, "mousedown", tir);
+    c.ecoute(document, "keydown", tir);
+    c.minuteur(() => { if (c.vivant()) c.terminer(total + (5 - manche) * 1500); });
+    suivant();
+  }
+
+  const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+
+  // ---------- tir à la corde : marteler Espace / clic pendant 10 s ----------
+  function corde(c) {
+    let n = 0;
+    const zone = el("div", "mj-pile"); c.scene.append(zone);
+    zone.append(el("div", "mj-msg", "Martèle Espace ou clique !"));
+    const compteur = el("div", "mj-chrono", "0"); const b = el("button", "btn mj-gros", "TIRE !"); zone.append(compteur, b);
+    const coup = ev => { if (ev && ev.type === "keydown") { if (ev.key !== " ") return; ev.preventDefault(); if (ev.repeat) return; } n++; compteur.textContent = n; c.info.textContent = n + " coups"; c.bip && c.bip([[300 + (n % 10) * 40, 0.03]], "square", 0.04); };
+    c.ecoute(document, "keydown", coup);
+    b.onmousedown = coup; b.onkeydown = ev => ev.preventDefault();
+    c.minuteur(() => { if (c.vivant()) c.terminer(n); });
+  }
+
+  // ---------- premier clic : 5 cibles ----------
+  function cible(c) {
+    const r = c.rng, N = 5;
+    const pos = Array.from({ length: N }, () => [0.08 + r() * 0.84, 0.1 + r() * 0.8]);
+    const delais = Array.from({ length: N }, () => 800 + r() * 2200);
+    const zone = el("div", "mj-zone"); c.scene.append(zone);
+    const msg = el("div", "mj-msg", ""); zone.append(msg);
+    let n = 0, total = 0, t0 = null, attente = null, bloque = false, cibleEl = null;
+    const fin = (ms, texte) => { bloque = true; clearTimeout(attente); if (cibleEl) cibleEl.remove(); cibleEl = null; total += ms; n++; t0 = null; msg.textContent = texte; setTimeout(suivant, 900); };
+    const suivant = () => {
+      if (!c.vivant()) return;
+      if (n >= N) return c.terminer(total);
+      bloque = false; msg.textContent = `Cible ${n + 1} / ${N} — attends…`; c.info.textContent = "Total : " + s2(total) + " s";
+      attente = setTimeout(() => {
+        if (!c.vivant()) return;
+        cibleEl = el("button", "mj-cible"); cibleEl.style.left = pos[n][0] * 100 + "%"; cibleEl.style.top = pos[n][1] * 100 + "%";
+        cibleEl.onmousedown = ev => { ev.stopPropagation(); if (bloque) return; const ms = Math.round(performance.now() - t0); c.bip && c.bip([[700, 0.06]], "square", 0.08); fin(ms, ms + " ms"); };
+        zone.append(cibleEl); msg.textContent = ""; t0 = performance.now();
+        attente = setTimeout(() => { if (!bloque) fin(2000, "Trop lent !"); }, 2000);
+      }, delais[n]);
+    };
+    c.ecoute(zone, "mousedown", () => { if (!bloque && t0 === null) { c.bip && c.bip([[150, 0.25]], "sawtooth", 0.1); fin(1000, "Trop tôt ! +1 s"); } });
+    c.minuteur(() => { if (c.vivant()) c.terminer(total + (N - n) * 2000); });
+    suivant();
+  }
+
+  // ---------- cibles en chaîne : 15 cibles ----------
+  function chaine(c) {
+    const r = c.rng, N = 15;
+    const pos = Array.from({ length: N }, () => [0.06 + r() * 0.88, 0.08 + r() * 0.84]);
+    const zone = el("div", "mj-zone"); c.scene.append(zone);
+    let n = 0; const t0 = performance.now();
+    const montre = () => {
+      zone.replaceChildren();
+      const b = el("button", "mj-cible petite"); b.style.left = pos[n][0] * 100 + "%"; b.style.top = pos[n][1] * 100 + "%";
+      b.onmousedown = ev => { ev.stopPropagation(); n++; c.bip && c.bip([[500 + n * 40, 0.04]], "square", 0.06); if (n >= N) c.terminer(performance.now() - t0); else { c.info.textContent = `${n} / ${N}`; montre(); } };
+      zone.append(b);
+    };
+    c.info.textContent = `0 / ${N}`; montre();
+    c.minuteur(() => { if (c.vivant()) c.terminer(performance.now() - t0 + (N - n) * 2000); });
+  }
+
+  // ---------- pile à l'heure : 3 essais ----------
+  function pile(c) {
+    const r = c.rng, cibles = [2, 3, 4, 5].sort(() => r() - 0.5).slice(0, 3);
+    const zone = el("div", "mj-pile"); c.scene.append(zone);
+    let i = 0, ecart = 0, depart = null, raf = null;
+    const cadre = () => {
+      zone.replaceChildren();
+      const T = cibles[i] * 1000;
+      zone.append(el("div", "mj-msg", `Essai ${i + 1} / 3`), el("div", "mj-mot", "Pile à " + cibles[i] + ",00 s"));
+      const chrono = el("div", "mj-chrono", "0,00"); const b = el("button", "btn mj-gros", "Départ");
+      const res = el("div", "mj-msg", ""); zone.append(chrono, b, res);
+      c.info.textContent = "Écart total : " + s2(ecart) + " s";
+      const fin = () => {
+        cancelAnimationFrame(raf); const reel = Math.round(performance.now() - depart), e = Math.abs(reel - T);
+        ecart += e; depart = null; chrono.textContent = s2(reel); res.textContent = `Écart : ${e} ms`; b.remove(); i++;
+        c.bip && c.bip([[e < 100 ? 880 : 300, 0.15]], "triangle", 0.1);
+        setTimeout(() => { if (c.vivant()) i >= 3 ? c.terminer(ecart) : cadre(); }, 1500);
+      };
+      b.onclick = () => {
+        if (depart === null) {
+          depart = performance.now(); b.textContent = "STOP"; b.classList.add("stop");
+          const boucle = () => { const t = performance.now() - depart; chrono.textContent = t < T * 0.4 ? s2(t) : "?,??"; if (t > T * 2) fin(); else raf = requestAnimationFrame(boucle); };
+          boucle();
+        } else fin();
+      };
+    };
+    c.minuteur(() => { if (c.vivant()) c.terminer(ecart + (3 - i) * 3000); });
+    cadre();
+  }
+
+  // ---------- mot-couleur : 10 mots ----------
+  function couleur(c) {
+    const r = c.rng, N = 10;
+    const COUL = [["ROUGE", "#ef4444"], ["BLEU", "#3b82f6"], ["VERT", "#22c55e"], ["JAUNE", "#facc15"]];
+    const tour = Array.from({ length: N }, () => { const m = Math.floor(r() * 4); let e; do e = Math.floor(r() * 4); while (e === m); return [m, e]; });
+    const zone = el("div", "mj-pile"); c.scene.append(zone);
+    let n = 0, erreurs = 0; const t0 = performance.now();
+    const montre = () => {
+      zone.replaceChildren(); const [m, e] = tour[n];
+      const mot = el("div", "mj-mot", COUL[m][0]); mot.style.color = COUL[e][1];
+      const rang = el("div", "mj-boutons");
+      COUL.forEach(([nom], k) => { const b = el("button", "btn mj-gros", nom); b.onclick = () => {
+        if (k === e) { c.bip && c.bip([[800, 0.05]], "triangle", 0.06); n++; if (n >= N) return c.terminer(performance.now() - t0 + erreurs * 1500); montre(); }
+        else { erreurs++; c.bip && c.bip([[150, 0.15]], "sawtooth", 0.08); b.classList.add("faux"); c.info.textContent = `${n} / ${N} · ${erreurs} erreur${erreurs > 1 ? "s" : ""}`; } }; rang.append(b); });
+      zone.append(el("div", "mj-msg", "Clique la COULEUR d'écriture"), mot, rang);
+      c.info.textContent = `${n} / ${N} · ${erreurs} erreur${erreurs > 1 ? "s" : ""}`;
+    };
+    montre();
+    c.minuteur(() => { if (c.vivant()) c.terminer(performance.now() - t0 + erreurs * 1500 + (N - n) * 2500); });
+  }
+
+  return { demarrer, arreter, libelle };
+})();
