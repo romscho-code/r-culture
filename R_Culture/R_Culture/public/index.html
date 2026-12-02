@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>R_Culture — Quiz entre amis</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div id="petit-ecran">R_Culture est conçu pour un écran d'ordinateur. Agrandis la fenêtre (au moins 1100 px de large).</div>
+
+<header class="barre">
+  <div class="logo">R<span>_</span>Culture</div>
+  <div class="barre-info" id="barre-info"></div>
+</header>
+
+<!-- ACCUEIL -->
+<main id="ecran-accueil" class="ecran">
+  <section class="accueil">
+    <h1>Drapeaux, animaux, cris…<br>Trouve la réponse avant les autres.</h1>
+    <p class="sous">Une partie entre amis, chacun sur son ordinateur. 1 point par réponse parfaite, des demi-points si l'orthographe flanche.</p>
+    <div class="carte-accueil">
+      <label for="pseudo">Ton pseudo</label>
+      <input id="pseudo" maxlength="20" autocomplete="off" placeholder="Ex. : Léa">
+      <div class="deux">
+        <div class="bloc">
+          <h2>Créer une partie</h2>
+          <p>Tu deviens l'hôte : tu choisis les catégories, le nombre de questions et le temps.</p>
+          <button class="btn" id="btn-creer">Créer</button>
+        </div>
+        <div class="bloc">
+          <h2>Rejoindre</h2>
+          <p>Entre le code à 4 lettres donné par l'hôte.</p>
+          <div class="ligne">
+            <input id="code" maxlength="4" class="code" placeholder="ABCD" autocomplete="off">
+            <button class="btn sec" id="btn-rejoindre">Rejoindre</button>
+          </div>
+        </div>
+      </div>
+      <p class="erreur" id="erreur-accueil" role="alert"></p>
+    </div>
+    <p class="lien-galerie"><a href="/galerie.html" target="_blank">🖼 Galerie des photos d'animaux</a> : vérifie qu'il n'y a qu'un seul animal par photo et change celles qui ne vont pas.</p>
+    <div class="bareme">
+      <h3>Barème</h3>
+      <ul>
+        <li><b>1 pt</b> orthographe parfaite</li>
+        <li><b>0,5 pt</b> 1 faute</li>
+        <li><b>0,25 pt</b> 2 fautes</li>
+        <li><b>0 pt</b> 3 fautes ou plus, ou pas de réponse</li>
+      </ul>
+      <p>Majuscules, espaces et accents ne comptent pas. Les autres noms officiels sont acceptés (USA, Birmanie/Myanmar…).</p>
+    </div>
+  </section>
+</main>
+
+<!-- PARTIE -->
+<main id="ecran-partie" class="ecran cache">
+  <section class="scene">
+
+    <!-- salle d'attente + réglages -->
+    <div id="vue-attente" class="vue">
+      <div class="attente">
+        <div class="attente-haut">
+          <div>
+            <p class="etiquette">Code de la partie</p>
+            <div class="gros-code" id="code-affiche">----</div>
+          </div>
+          <p class="sous">Envoie le lien à tes amis (ou donne-leur le code).<br><button type="button" class="btn" id="btn-lien" style="margin:6px 0">📋 Copier le lien d'invitation</button> <span id="lien-copie" class="sous"></span><br><span id="attente-invite">Seul l'hôte peut modifier les réglages.</span></p>
+        </div>
+
+        <fieldset id="reglages" class="reglages">
+          <h3>Catégories</h3>
+          <div id="categories" class="categories"></div>
+
+          <div class="options">
+            <div class="choix" data-reglage="manches">
+              <span>Nombre de questions</span>
+              <button data-v="10">10</button><button data-v="20">20</button><button data-v="30">30</button><button data-v="50">50</button><button data-v="0">Toutes</button>
+            </div>
+            <div class="choix" data-reglage="secondes">
+              <span>Temps par question</span>
+              <button data-v="10">10 s</button><button data-v="15">15 s</button><button data-v="20">20 s</button><button data-v="30">30 s</button>
+            </div>
+            <label class="case">
+              <input type="checkbox" id="reponses-fin">
+              <span><b>Afficher les réponses seulement à la fin de la partie</b><br>
+              <small>Décoché : la bonne réponse s'affiche après chaque question. Coché : les scores restent secrets jusqu'à la fin, puis toutes les réponses sont dévoilées.</small></span>
+            </label>
+            <label class="case">
+              <input type="checkbox" id="malus-actif">
+              <span><b>Activer les malus (capacités spéciales)</b><br>
+              <small>Tous les 4 questions, chaque joueur gagne une carte à jouer contre un adversaire (chrono réduit, gel, flou…). Coche ceux que tu veux autoriser :</small></span>
+            </label>
+            <div id="malus-types" class="malus-types"></div>
+          </div>
+        </fieldset>
+
+        <div class="lancement">
+          <p id="resume" class="resume"></p>
+          <button class="btn grand" id="btn-lancer">Lancer la partie</button>
+        </div>
+        <p class="erreur" id="erreur-attente" role="alert"></p>
+      </div>
+    </div>
+
+    <!-- préparation -->
+    <div id="vue-preparation" class="vue cache">
+      <div class="centre">
+        <div class="roue"></div>
+        <h2>Préparation des questions…</h2>
+        <p class="sous">Récupération des images et des sons sur iNaturalist et Wikipédia.<br>La première fois, cela peut prendre jusqu'à une minute ; ensuite tout est enregistré et c'est immédiat.</p>
+      </div>
+    </div>
+
+    <!-- question / révélation -->
+    <div id="vue-jeu" class="vue cache">
+      <div class="haut-jeu">
+        <div>
+          <span class="badge" id="type-question"></span>
+          <span class="manche" id="manche">Question 1 / 10</span>
+        </div>
+        <div class="chrono" id="chrono"><span id="chrono-val">15</span><small>s</small></div>
+      </div>
+      <div class="jauge"><div id="jauge"></div></div>
+      <div class="consigne">
+        <p id="sujet" class="sujet cache"></p>
+        <div id="bandeaux-malus"></div>
+        <div id="bandeau-or" class="bandeau-or cache">⭐ QUESTION EN OR — points doublés ! ⭐</div>
+        <h2 id="consigne"></h2>
+        <p id="precision" class="precision cache"></p>
+      </div>
+      <ol id="liste-panel" class="liste-panel cache"></ol>
+      <div class="cadre-media" id="cadre-media">
+        <img id="image" alt="Image à deviner" class="cache">
+        <div id="lecteur" class="lecteur cache">
+          <button id="btn-son" class="btn-son" aria-label="Écouter le cri"><span class="icone-son">▶</span></button>
+          <div>
+            <p class="lecteur-titre">Écoute le cri</p>
+            <p class="sous" id="lecteur-etat">Clique pour écouter (autant de fois que tu veux)</p>
+          </div>
+          <audio id="son" preload="auto"></audio>
+        </div>
+        <div id="sans-media" class="sans-media cache">?</div>
+        <p id="media-erreur" class="cache">Le média n'a pas pu être chargé.</p>
+      </div>
+      <form id="form-reponse" class="zone-reponse" autocomplete="off">
+        <label class="case-rep" id="case1"><small id="etiq1" class="cache">Nom de l'animal</small>
+          <input id="reponse" maxlength="60" placeholder="Ta réponse…" spellcheck="false"></label>
+        <span id="lien-fixe" class="lien-fixe cache"></span>
+        <label class="case-rep cache" id="case2"><small id="etiq2">Espèce / précision</small>
+          <input id="reponse2" maxlength="60" placeholder="ex. royal, à bosse…" spellcheck="false"></label>
+        <button class="btn" id="btn-repondre">Valider <kbd>Entrée</kbd></button>
+      </form>
+      <p id="statut-reponse" class="statut"></p>
+      <div id="pause" class="pause cache">Réponse enregistrée — question suivante…</div>
+      <div id="revelation" class="revelation cache">
+        <div class="carte-reponse">
+          <p class="etiquette">✔ La bonne réponse</p>
+          <h2 id="bonne-reponse"></h2>
+          <p id="detail-reponse" class="detail-reponse cache"></p>
+        </div>
+        <ol id="liste-revelee" class="liste-panel revelee cache"></ol>
+        <table id="table-resultats"></table>
+        <p class="sous" id="compte-suivante">Question suivante dans quelques secondes…</p>
+      </div>
+    </div>
+
+    <!-- mini-jeux -->
+    <div id="vue-minijeu" class="vue cache">
+      <div id="mj-intro" class="mj-intro">
+        <p class="etiquette" id="mj-etiq">Mini-jeu</p>
+        <h2 id="mj-titre"></h2>
+        <div class="mj-emoji" id="mj-emoji"></div>
+        <p id="mj-regles" class="mj-regles"></p>
+        <p id="mj-points" class="sous"></p>
+        <button class="btn" id="btn-pret">OK, j'ai compris !</button>
+        <p id="mj-attente" class="statut"></p>
+      </div>
+      <div id="mj-jeu" class="mj-jeu cache">
+        <div class="mj-barre"><b id="mj-nom"></b><span id="mj-info"></span><span id="mj-temps"></span></div>
+        <div id="mj-scene" class="mj-scene"></div>
+        <div id="mj-decompte" class="mj-decompte cache"></div>
+      </div>
+      <div id="mj-fini" class="mj-fini cache"><h2>Score envoyé ✔</h2><p id="mj-score-final"></p>
+<div id="mj-spec" class="spec-duel cache"></div><p class="sous">En attente des autres joueurs…</p></div>
+    </div>
+
+    <!-- correction (mode « réponses à la fin ») -->
+    <div id="vue-correction" class="vue cache">
+      <div class="haut-jeu">
+        <div>
+          <span class="badge rouge">Correction</span>
+          <span class="manche" id="corr-num">Question 1 / 10</span>
+          <span class="badge clair" id="corr-type"></span>
+        </div>
+        <div class="corr-nav" id="corr-nav">
+          <button class="btn sec petit" id="btn-corr-prec" title="Revenir en arrière">◀</button>
+          <button class="btn grand" id="btn-corr-suiv">Révéler la réponse ▶</button>
+        </div>
+        <p class="sous cache" id="corr-invite">L'hôte mène la correction…</p>
+      </div>
+      <div class="corr-corps">
+        <div class="corr-gauche">
+          <div class="consigne">
+            <p id="corr-sujet" class="sujet cache"></p>
+            <h2 id="corr-consigne"></h2>
+            <p id="corr-precision" class="precision cache"></p>
+          </div>
+          <div class="cadre-media petit-cadre">
+            <img id="corr-image" alt="" class="cache">
+            <button id="corr-son" class="btn-son cache" aria-label="Réécouter le cri">▶</button>
+            <div id="corr-sans" class="sans-media cache">?</div>
+          </div>
+          <div id="corr-bonne" class="corr-bonne cache"><small>La bonne réponse</small><b id="corr-bonne-texte"></b><span id="corr-detail" class="corr-detail-rep"></span></div>
+        </div>
+        <ol id="corr-reponses" class="corr-reponses"></ol>
+      </div>
+      <p class="aide-clavier" id="aide-clavier">Astuce : <kbd>Espace</kbd> ou <kbd>→</kbd> pour avancer, <kbd>←</kbd> pour revenir.</p>
+    </div>
+
+    <!-- fin -->
+    <div id="vue-fin" class="vue cache">
+      <div class="fin">
+        <div class="fin-haut">
+          <div>
+            <p class="etiquette">Partie terminée</p>
+            <h2 id="gagnant"></h2>
+            <ol id="classement" class="classement"></ol>
+            <button class="btn grand cache" id="btn-rejouer">Nouvelle partie</button>
+            <p id="fin-invite" class="sous cache">L'hôte peut relancer une partie.</p>
+          </div>
+        </div>
+        <h3 class="recap-titre">Toutes les réponses</h3>
+        <div id="recap" class="recap"></div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="cote">
+    <h3>Joueurs <span id="nb-joueurs"></span></h3>
+    <p id="scores-caches" class="scores-caches cache">Scores cachés jusqu'à la fin 🤫</p>
+    <ul id="liste-joueurs" class="joueurs"></ul>
+    <button class="lien" id="btn-son-onoff" type="button">🔊 Effets sonores : activés</button>
+    <button class="lien" id="btn-quitter">Quitter la partie</button>
+  </aside>
+</main>
+
+<div id="flux-malus" class="flux-malus"></div>
+<button id="btn-malus" class="btn cache">🎴 Malus</button>
+<script src="/minijeux.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

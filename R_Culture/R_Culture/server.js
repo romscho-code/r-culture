@@ -1,0 +1,653 @@
+// R_Culture — serveur du quiz (Node.js 18+, aucune dépendance)
+// Lancer : node server.js   puis ouvrir http://localhost:3000
+const http = require("http");
+const fs = require("fs");
+const path = require("path");
+const crypto = require("crypto");
+const contenu = require("./contenu");
+
+const PORT = process.env.PORT || 3000;
+const PUBLIC = path.join(__dirname, "public");
+const DUREE_REVELATION = 10000; // ms d'affichage de la bonne réponse (mode normal)
+const DUREE_PAUSE = 1500;      // ms entre deux questions (mode « réponses à la fin »)
+const TOLERANCE = 300;         // ms de tolérance réseau
+const MAX_JOUEURS = 20;
+// malus et capacités (le client a la même liste pour les icônes)
+const MALUS = {
+  chrono: "Chrono réduit (moitié du temps)", gel: "Gel (5 s sans pouvoir écrire)", flou: "Écran flou", miroir: "Écran à l'envers",
+  sansEffacer: "Sans effacer (touche Retour désactivée)", vol: "Vol de 0,25 pt", bouclier: "Bouclier (bloque le prochain malus reçu)"
+};
+const TYPES_MALUS = Object.keys(MALUS);
+
+const salles = new Map();
+
+// ---------- utilitaires ----------
+const id = () => crypto.randomBytes(6).toString("hex");
+const jeton = () => crypto.randomBytes(18).toString("hex");
+function codeSalle() {
+  const L = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+  let c;
+  do { c = Array.from({ length: 4 }, () => L[crypto.randomInt(L.length)]).join(""); } while (salles.has(c));
+  return c;
+}
+function json(res, status, data) {
+  res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+  res.end(JSON.stringify(data));
+}
+function lireCorps(req) {
+  return new Promise((ok, ko) => {
+    let s = "";
+    req.on("data", c => { s += c; if (s.length > 20000) { ko(new Error("trop long")); req.destroy(); } });
+    req.on("end", () => { try { ok(s ? JSON.parse(s) : {}); } catch (e) { ko(e); } });
+  });
+}
+const nettoyerNom = n => String(n || "").replace(/[\u0000-\u001f]/g, "").trim().slice(0, 20);
+const urlMedia = (s, m) => `/media/${s.code}/${m}?v=${s.partie}`;
+
+// ---------- état d'une salle ----------
+function nouvelleSalle() {
+  const s = {
+    code: codeSalle(), hoteId: null, joueurs: new Map(), clients: new Set(),
+    etat: "attente", // attente | preparation | question | revelation | pause | correction | fin
+    reglages: { categories: contenu.choixParDefaut(), manches: 10, secondes: 15, reponsesFin: false, malus: { actif: false, types: [...TYPES_MALUS] } },
+    paquet: [], manche: -1, finManche: 0, minuteur: null, revelation: null, historique: [], correction: null,
+    partie: 0, dejaVus: new Set(), nbDuels: new Map(), duellistes: null, activite: Date.now()
+  };
+  salles.set(s.code, s);
+  return s;
+}
+
+// Pendant la correction : score = points des questions déjà corrigées
+function scoresCorrection(s) {
+  const c = s.correction, sc = {};
+  for (const j of s.joueurs.values()) sc[j.id] = 0;
+  s.historique.forEach((h, i) => {
+    if (i < c.index || (i === c.index && c.phase === "verdict")) for (const r of h.resultats) if (r.id in sc) sc[r.id] += r.points;
+  });
+  return sc;
+}
+
+function etatPublic(s) {
+  const cacherScores = s.reglages.reponsesFin && ["preparation", "question", "pause", "minijeu-intro", "minijeu"].includes(s.etat);
+  const enCorrection = s.etat === "correction";
+  const sc = enCorrection ? scoresCorrection(s) : null;
+  const hc = enCorrection ? s.historique[s.correction.index] : null;
+  const joueurs = [...s.joueurs.values()].map(j => {
+    let derniers = s.etat === "revelation" ? j.derniersPoints : null;
+    if (enCorrection && s.correction.phase === "verdict") { const r = hc.resultats.find(x => x.id === j.id); derniers = r ? r.points : null; }
+    return {
+      id: j.id, nom: j.nom, connecte: j.connexions > 0,
+      score: cacherScores ? null : enCorrection ? sc[j.id] : j.score,
+      aRepondu: s.etat === "question" ? j.reponse !== null
+        : s.etat === "minijeu-intro" ? !!(s.prets && s.prets.has(j.id)) || !!(s.duellistes && !s.duellistes.includes(j.id))
+        : s.etat === "minijeu" ? !!(s.rapports && s.rapports.has(j.id)) || !!(s.duellistes && !s.duellistes.includes(j.id)) : false,
+      derniersPoints: derniers,
+      cartes: j.cartes || 0,
+      effets: s.etat === "question" ? (j.effets || []).map(x => ({ type: x.type, de: x.de })) : [],
+      bouclier: !!j.bouclier
+    };
+  });
+  if (!cacherScores) joueurs.sort((a, b) => b.score - a.score || a.nom.localeCompare(b.nom));
+  const e = {
+    code: s.code, etat: s.etat, hoteId: s.hoteId, joueurs, reglages: s.reglages,
+    manche: s.manche + 1, totalManches: s.paquet.length, maintenant: Date.now()
+  };
+  e.flux = (s.flux || []).slice(-6);
+  if (["question", "revelation", "pause", "minijeu-intro", "minijeu"].includes(s.etat)) {
+    const el = s.paquet[s.manche];
+    if (el.minijeu) {
+      const nom = id => { const x = s.joueurs.get(id); return x ? { id, nom: x.nom } : null; };
+      e.minijeu = { jeu: el.minijeu, graine: el.graine, duree: MJ[el.minijeu].duree * 1000, debut: s.etat === "minijeu" ? s.debutMJ : null,
+        duel: s.duellistes ? s.duellistes.map(nom).filter(Boolean) : null,
+        progres: s.duellistes && s.progres ? s.duellistes.map(id => ({ id, ...(s.progres.get(id) || { texte: "…", v: 0 }) })) : null };
+    }
+    // aucune réponse ici : seulement la consigne et l'adresse du média (qui ne contient pas la réponse)
+    e.question = { type: el.type, consigne: el.consigne, precision: el.precision || null, sujet: el.sujet || null, saisie: el.saisie || null, or: !!el.or,
+      media: el.media ? { genre: el.media.genre, url: urlMedia(s, s.manche) } : null };
+    if (el.liste && s.etat !== "revelation") {
+      e.question.liste = { slots: el.liste.items.map((it, i) => ({ n: i + 1, points: it.points, trouve: s.trouves && s.trouves.has(i) ? { reponse: it.reponse, nom: s.trouves.get(i).nom } : null })) };
+    }
+    e.finManche = s.finManche;
+    e.duree = s.dureeManche;
+  }
+  if (s.etat === "revelation") e.revelation = s.revelation;
+  if (enCorrection) {
+    const verdict = s.correction.phase === "verdict";
+    e.correction = {
+      index: s.correction.index, total: s.historique.length, phase: s.correction.phase,
+      question: { n: hc.n, type: hc.type, consigne: hc.consigne, precision: hc.precision, sujet: hc.sujet, media: hc.media },
+      bonne: verdict ? hc.reponse : null, detail: verdict ? hc.detail : null,
+      // ordre fixe (ordre d'arrivée des joueurs) ; points envoyés seulement au moment du verdict
+      reponses: hc.ordre.map(r => verdict ? r : { id: r.id, nom: r.nom, reponse: r.reponse })
+    };
+  }
+  if (s.etat === "fin") e.historique = s.historique;
+  return e;
+}
+
+function flux(s, texte) { s.flux = s.flux || []; s.fluxId = (s.fluxId || 0) + 1; s.flux.push({ id: s.fluxId, texte }); if (s.flux.length > 20) s.flux.shift(); }
+function aEffet(j, t) { return (j.effets || []).some(x => x.type === t); }
+// délai personnel : un joueur au « chrono réduit » n'a que la moitié du temps
+function limitePerso(s, j) { return aEffet(j, "chrono") ? s.finManche - s.dureeManche / 2 : s.finManche; }
+
+function diffuser(s) {
+  s.activite = Date.now();
+  const data = "data: " + JSON.stringify(etatPublic(s)) + "\n\n";
+  for (const c of s.clients) c.write(data);
+}
+
+function demarrerManche(s) {
+  clearTimeout(s.minuteur);
+  s.manche++;
+  if (s.manche >= s.paquet.length) return terminer(s);
+  for (const j of s.joueurs.values()) { j.reponse = null; j.derniersPoints = null; }
+  const el = s.paquet[s.manche];
+  s.revelation = null;
+  if (el.minijeu) {                      // mini-jeu : écran d'explication, puis départ quand tout le monde a cliqué « OK »
+    s.duellistes = null;
+    if (el.duel) {                       // duel : 2 joueurs connectés qui ont le moins duellé (au hasard à égalité)
+      const co = actifs(s);
+      if (co.length >= 2) {
+        const nb = j => s.nbDuels.get(j.id) || 0;
+        const tri = co.map(j => [nb(j) + Math.random() * 0.9, j]).sort((a, b) => a[0] - b[0]).slice(0, 2).map(x => x[1]);
+        s.duellistes = tri.map(j => j.id);
+        for (const j of tri) s.nbDuels.set(j.id, nb(j) + 1);
+      }
+    }
+    s.etat = "minijeu-intro"; s.prets = new Set(); s.rapports = new Map(); s.finManche = 0; s.dureeManche = 0;
+    s.minuteur = setTimeout(() => lancerMiniJeu(s), 120000);   // sécurité : personne ne reste bloqué
+    return diffuser(s);
+  }
+  s.etat = "question";
+  s.debutQ = Date.now();
+  for (const j of s.joueurs.values()) { j.effets = j.attente || []; j.attente = []; }   // les malus reçus s'appliquent à cette question
+  if (s.reglages.malus.actif && s.manche > 0 && s.manche % 4 === 0) { for (const j of s.joueurs.values()) j.cartes = (j.cartes || 0) + 1; flux(s, "🎁 Chaque joueur gagne une carte malus !"); }
+  s.trouves = el.liste ? new Map() : null;
+  s.dureeManche = el.liste ? (el.duree || 60) * 1000 : (s.reglages.secondes + (el.bonusSecondes || 0)) * 1000;
+  s.finManche = Date.now() + s.dureeManche;
+  s.minuteur = setTimeout(() => cloreManche(s), s.dureeManche + TOLERANCE);
+  diffuser(s);
+}
+
+function cloreManche(s) {
+  if (s.etat !== "question") return;
+  clearTimeout(s.minuteur);
+  const el = s.paquet[s.manche];
+  if (el.liste) return cloreListe(s, el);
+  const resultats = [];
+  for (const j of s.joueurs.values()) {
+    const r = contenu.noterElement(el, j.reponse);   // calcul des points : côté serveur uniquement
+    if (el.or) r.points *= 2;
+    j.score += r.points;
+    j.derniersPoints = r.points;
+    resultats.push({ id: j.id, nom: j.nom, reponse: contenu.texteReponse(el, j.reponse), points: r.points, fautes: r.fautes, raison: r.raison, texte: r.texte || null });
+  }
+  finaliserManche(s, el, resultats, el.reponse);
+}
+
+function finaliserManche(s, el, resultats, bonneReponse, liste) {
+  const ordre = [...resultats];
+  resultats.sort((a, b) => b.points - a.points);
+  s.historique.push({
+    n: s.manche + 1, type: el.type, consigne: el.consigne, precision: el.precision || null, sujet: el.sujet || null, reponse: bonneReponse, detail: contenu.detailElement(el),
+    media: el.media ? { genre: el.media.genre, url: urlMedia(s, s.manche) } : null, resultats, ordre
+  });
+  if (s.reglages.reponsesFin) {
+    s.etat = "pause";
+    s.minuteur = setTimeout(() => demarrerManche(s), DUREE_PAUSE);
+  } else {
+    s.revelation = { liste: liste || null, or: !!el.or, reponse: bonneReponse, detail: contenu.detailElement(el), resultats };
+    s.etat = "revelation";
+    s.minuteur = setTimeout(() => demarrerManche(s), DUREE_REVELATION);
+  }
+  diffuser(s);
+}
+
+// ---------- listes à réponses multiples ----------
+function cloreListe(s, el) {
+  const slots = el.liste.items.map((it, i) => ({ n: i + 1, reponse: it.reponse, points: it.points, par: s.trouves.has(i) ? s.trouves.get(i).nom : null }));
+  const resultats = [];
+  for (const j of s.joueurs.values()) {
+    const miens = el.liste.items.map((it, i) => [it, i]).filter(([, i]) => s.trouves.has(i) && s.trouves.get(i).id === j.id);
+    let points = miens.reduce((t, [it]) => t + it.points, 0) * (el.or ? 2 : 1);
+    points = Math.round(points * 100) / 100;
+    j.score += points; j.derniersPoints = points;
+    resultats.push({ id: j.id, nom: j.nom, reponse: miens.map(([it]) => it.reponse).join(", "), points, fautes: null, raison: "liste",
+      texte: `${miens.length} réponse${miens.length > 1 ? "s" : ""} trouvée${miens.length > 1 ? "s" : ""} sur ${slots.length}` });
+  }
+  finaliserManche(s, el, resultats, `${slots.filter(x => x.par).length} / ${slots.length} trouvées`, slots);
+}
+
+// ---------- mini-jeux ----------
+const sec = n => (n / 1000).toFixed(2).replace(".", ",");
+const MJ = {
+  arene: { duree: 40, mieux: "haut", unite: n => `${(n / 1000).toFixed(1).replace(".", ",")} s`, max: 40000, solo: [30000, 0] },
+  taupes: { duree: 30, mieux: "haut", unite: n => `${n} taupe${n > 1 ? "s" : ""}`, max: 120, solo: [25, 0] },
+  simon: { duree: 60, mieux: "haut", unite: n => `niveau ${n}`, max: 40, solo: [9, 0] },
+  calcul: { duree: 60, mieux: "bas", unite: n => `${sec(n)} s`, max: 90000, min: 3000, solo: [15000, 45000] },
+  corde: { duree: 10, mieux: "haut", unite: n => `${n} coups`, max: 120, solo: [70, 0] },
+  frappe: { duree: 45, mieux: "haut", unite: n => `${n} mot${n > 1 ? "s" : ""}`, max: 220, solo: [30, 0] },
+  asteroides: { duree: 40, mieux: "haut", unite: n => `${(n / 1000).toFixed(1).replace(".", ",")} s`, max: 40000, solo: [30000, 0] },
+  duel: { duree: 40, mieux: "bas", unite: n => `${sec(n)} s au total`, max: 20000, min: 500, solo: [1500, 3000] },
+  cible: { duree: 30, mieux: "bas", unite: n => `${sec(n)} s au total`, max: 12000, min: 600, solo: [2500, 6000] },
+  chaine: { duree: 30, mieux: "bas", unite: n => `${sec(n)} s`, max: 60000, min: 2000, solo: [12000, 30000] },
+  pile: { duree: 50, mieux: "bas", unite: n => `écart total ${sec(n)} s`, max: 12000, min: 0, solo: [300, 2500] },
+  couleur: { duree: 40, mieux: "bas", unite: n => `${sec(n)} s`, max: 60000, min: 2500, solo: [8000, 25000] }
+};
+function actifs(s) { return [...s.joueurs.values()].filter(j => j.connexions > 0); }
+// qui doit cliquer « OK » et jouer : tout le monde, ou seulement les 2 duellistes
+function participants(s) { return s.duellistes ? actifs(s).filter(j => s.duellistes.includes(j.id)) : actifs(s); }
+function verifierTousPrets(s) {
+  const a = participants(s);
+  if (s.etat === "minijeu-intro" && a.length && a.every(j => s.prets.has(j.id))) lancerMiniJeu(s);
+}
+function verifierTousRapports(s) {
+  const a = participants(s);
+  if (s.etat === "minijeu" && (!a.length || a.every(j => s.rapports.has(j.id)))) cloreMiniJeu(s);
+}
+function lancerMiniJeu(s) {
+  if (s.etat !== "minijeu-intro") return;
+  clearTimeout(s.minuteur);
+  const el = s.paquet[s.manche], d = MJ[el.minijeu].duree * 1000;
+  s.etat = "minijeu";
+  s.rapports = new Map();
+  s.progres = new Map();
+  s.debutMJ = Date.now() + 4000;            // 3-2-1 affiché chez tous les joueurs
+  s.dureeManche = d;
+  s.finManche = s.debutMJ + d;
+  s.minuteur = setTimeout(() => cloreMiniJeu(s), 4000 + d + 3000);
+  diffuser(s);
+}
+function cloreMiniJeu(s) {
+  if (s.etat !== "minijeu") return;
+  clearTimeout(s.minuteur);
+  const el = s.paquet[s.manche], cfg = MJ[el.minijeu];
+  const joueurs = [...s.joueurs.values()];
+  const valide = j => s.rapports.has(j.id) && (cfg.mieux === "bas" || s.rapports.get(j.id) > 0);
+  const meilleur = (a, b) => cfg.mieux === "haut" ? a > b : a < b;
+  const n = joueurs.length;
+  if (s.duellistes) return cloreDuel(s, el, cfg, valide, meilleur);
+  const resultats = joueurs.map(j => {
+    const v = valide(j) ? s.rapports.get(j.id) : null;
+    let points = 0, rang = null;
+    if (v !== null) {
+      rang = 1 + joueurs.filter(o => valide(o) && meilleur(s.rapports.get(o.id), v)).length;
+      if (n > 1) points = Math.round(((n - rang) / (n - 1)) * 100) / 100;
+      else points = Math.round(Math.max(0, Math.min(1, (v - cfg.solo[1]) / (cfg.solo[0] - cfg.solo[1]))) * 4) / 4;
+    }
+    return { id: j.id, nom: j.nom, reponse: v === null ? "" : cfg.unite(v), points, fautes: null, raison: "mj", rang,
+      texte: v === null ? "pas de score" : n > 1 ? (rang === 1 ? "1er" : rang + "e") + " sur " + n : "score personnel" };
+  });
+  for (const r of resultats) { const j = s.joueurs.get(r.id); j.score += r.points; j.derniersPoints = r.points; }
+  const gagnants = resultats.filter(r => r.rang === 1);
+  const titre = !gagnants.length ? "Personne n'a marqué de points"
+    : n === 1 ? "Ton score : " + gagnants[0].reponse
+    : "🏆 " + gagnants.map(g => g.nom).join(" & ") + " — " + gagnants[0].reponse;
+  finaliserManche(s, el, resultats, titre);
+}
+
+// duel : le gagnant vole 1 point au perdant (un perdant à 0 ne descend pas sous 0)
+function cloreDuel(s, el, cfg, valide, meilleur) {
+  const [ia, ib] = s.duellistes, A = s.joueurs.get(ia), B = s.joueurs.get(ib);
+  const va = A && valide(A) ? s.rapports.get(ia) : null, vb = B && valide(B) ? s.rapports.get(ib) : null;
+  let gagnant = null, perdant = null;
+  if (va !== null && vb === null) { gagnant = A; perdant = B; }
+  else if (vb !== null && va === null) { gagnant = B; perdant = A; }
+  else if (va !== null && vb !== null && va !== vb) { [gagnant, perdant] = meilleur(va, vb) ? [A, B] : [B, A]; }
+  const vol = perdant ? Math.min(1, perdant.score) : 0;
+  const resultats = [...s.joueurs.values()].map(j => {
+    const duelliste = j.id === ia || j.id === ib;
+    const v = j.id === ia ? va : j.id === ib ? vb : null;
+    let points = 0, texte = "spectateur";
+    if (duelliste) {
+      if (!gagnant) texte = "égalité : personne ne perd de point";
+      else if (j === gagnant) { points = 1; texte = vol ? "vole 1 point" : "gagne le duel (l'autre n'avait aucun point à perdre)"; }
+      else { points = -vol; texte = vol ? "se fait voler 1 point" : "perd le duel (aucun point à perdre)"; }
+      if (v === null) texte = "pas de score · " + texte;
+    }
+    return { id: j.id, nom: j.nom, reponse: duelliste ? (v === null ? "" : cfg.unite(v)) : "", points, fautes: null, raison: "mj", rang: null, texte };
+  });
+  for (const r of resultats) { const j = s.joueurs.get(r.id); j.score += r.points; j.derniersPoints = r.points; }
+  const titre = !gagnant ? `⚔️ Égalité entre ${A.nom} et ${B.nom}` : `⚔️ ${gagnant.nom} bat ${perdant.nom}${vol ? " et lui vole 1 point !" : " !"}`;
+  s.duellistes = null;
+  finaliserManche(s, el, resultats, titre);
+}
+
+function terminer(s) {
+  clearTimeout(s.minuteur);
+  // mode « réponses à la fin » : correction question par question, menée par l'hôte
+  if (s.reglages.reponsesFin && s.historique.length && s.etat !== "correction") {
+    s.etat = "correction";
+    s.correction = { index: 0, phase: "reponses" };
+  } else {
+    s.etat = "fin";
+    s.correction = null;
+  }
+  diffuser(s);
+}
+
+function verifierTousRepondu(s) {
+  if (s.paquet[s.manche] && s.paquet[s.manche].liste) return;
+  const actifs = [...s.joueurs.values()].filter(j => j.connexions > 0);
+  if (actifs.length && actifs.every(j => j.reponse !== null)) cloreManche(s);
+}
+
+function joueurAuth(s, corps) {
+  const j = s && s.joueurs.get(corps.id);
+  return j && j.jeton === corps.jeton ? j : null;
+}
+
+function lireReglages(corps, actuels) {
+  return {
+    categories: corps.categories !== undefined ? contenu.validerChoix(corps.categories) : actuels.categories,
+    manches: corps.manches !== undefined ? Math.max(0, Math.min(1000, parseInt(corps.manches, 10) || 0)) : actuels.manches,
+    secondes: corps.secondes !== undefined ? Math.max(5, Math.min(60, parseInt(corps.secondes, 10) || 15)) : actuels.secondes,
+    reponsesFin: corps.reponsesFin !== undefined ? !!corps.reponsesFin : actuels.reponsesFin,
+    malus: corps.malus !== undefined && corps.malus
+      ? { actif: !!corps.malus.actif, types: Array.isArray(corps.malus.types) ? corps.malus.types.filter(t => TYPES_MALUS.includes(t)) : actuels.malus.types }
+      : actuels.malus
+  };
+}
+
+// ---------- API ----------
+async function api(req, res, url) {
+  const route = url.pathname;
+
+  if (route === "/api/catalogue" && req.method === "GET") return json(res, 200, contenu.catalogue());
+
+  // ----- galerie des photos d'animaux -----
+  if (route === "/api/galerie" && req.method === "GET") return json(res, 200, { animaux: contenu.listeGalerie(), modifiable: depuisCetOrdinateur(req) });
+  if (route === "/api/galerie/info" && req.method === "GET") return json(res, 200, await contenu.infoImage(url.searchParams.get("id")));
+  if (route === "/api/galerie/changer" && req.method === "POST") {
+    if (!depuisCetOrdinateur(req)) return json(res, 403, { erreur: "Les photos ne peuvent être changées que depuis l'ordinateur qui fait tourner le serveur." });
+    let corps;
+    try { corps = await lireCorps(req); } catch { return json(res, 400, { erreur: "Requête invalide" }); }
+    try { return json(res, 200, await contenu.changerImage(String(corps.id), corps.sens)); }
+    catch (e) { return json(res, 400, { erreur: e.message }); }
+  }
+
+  if (route === "/api/evenements" && req.method === "GET") {
+    const s = salles.get(url.searchParams.get("salle"));
+    const j = joueurAuth(s, { id: url.searchParams.get("id"), jeton: url.searchParams.get("jeton") });
+    if (!j) return json(res, 403, { erreur: "Session invalide" });
+    res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store", Connection: "keep-alive", "X-Accel-Buffering": "no" });
+    res.write("retry: 2000\n\n");
+    s.clients.add(res); j.connexions++;
+    diffuser(s);
+    const ping = setInterval(() => res.write(": ping\n\n"), 20000);
+    req.on("close", () => {
+      clearInterval(ping); s.clients.delete(res); j.connexions--;
+      if (s.etat === "question") verifierTousRepondu(s);
+      verifierTousPrets(s); verifierTousRapports(s);
+      diffuser(s);
+    });
+    return;
+  }
+
+  if (req.method !== "POST") return json(res, 405, { erreur: "Méthode non autorisée" });
+  let corps;
+  try { corps = await lireCorps(req); } catch { return json(res, 400, { erreur: "Requête invalide" }); }
+
+  if (route === "/api/creer" || route === "/api/rejoindre") {
+    const nom = nettoyerNom(corps.nom);
+    if (!nom) return json(res, 400, { erreur: "Choisis un pseudo." });
+    let s;
+    if (route === "/api/creer") s = nouvelleSalle();
+    else {
+      s = salles.get(String(corps.salle || "").toUpperCase().trim());
+      if (!s) return json(res, 404, { erreur: "Aucune partie avec ce code." });
+      if (s.joueurs.size >= MAX_JOUEURS) return json(res, 400, { erreur: "La partie est pleine." });
+      if ([...s.joueurs.values()].some(j => j.nom.toLowerCase() === nom.toLowerCase())) return json(res, 400, { erreur: "Ce pseudo est déjà pris dans cette partie." });
+    }
+    const j = { id: id(), jeton: jeton(), nom, score: 0, reponse: null, derniersPoints: null, connexions: 0 };
+    s.joueurs.set(j.id, j);
+    if (!s.hoteId) s.hoteId = j.id;
+    diffuser(s);
+    return json(res, 200, { salle: s.code, id: j.id, jeton: j.jeton });
+  }
+
+  const s = salles.get(corps.salle);
+  const j = joueurAuth(s, corps);
+  if (!j) return json(res, 403, { erreur: "Session invalide" });
+  const hote = j.id === s.hoteId;
+
+  if (route === "/api/reglages") {
+    if (!hote) return json(res, 403, { erreur: "Seul l'hôte peut changer les réglages." });
+    if (s.etat !== "attente" && s.etat !== "fin") return json(res, 400, { erreur: "Partie en cours." });
+    s.reglages = lireReglages(corps, s.reglages);
+    diffuser(s);
+    return json(res, 200, { ok: true });
+  }
+
+  if (route === "/api/lancer") {
+    if (!hote) return json(res, 403, { erreur: "Seul l'hôte peut lancer la partie." });
+    if (s.etat !== "attente" && s.etat !== "fin") return json(res, 400, { erreur: "Partie déjà en cours." });
+    s.reglages = lireReglages(corps, s.reglages);
+    if (!Object.keys(s.reglages.categories).length) return json(res, 400, { erreur: "Coche au moins une catégorie." });
+    s.etat = "preparation";
+    diffuser(s);
+    let paquet = [];
+    try { paquet = await contenu.construirePaquet(s.reglages.categories, s.reglages.manches, s.dejaVus); } catch (e) { console.error(e); }
+    if (!paquet.length) {
+      s.etat = "attente"; diffuser(s);
+      return json(res, 400, { erreur: "Impossible de préparer les questions (connexion Internet ?)." });
+    }
+    // « questions en or » : points doublés (environ 1 question sur 5, jamais les 2 premières)
+    s.paquet = paquet.map((e, i) => ({ ...e, or: !e.minijeu && !e.fatals && i >= 2 && Math.random() < 0.22 }));
+    for (const e of paquet) s.dejaVus.add(e.cle);   // ces questions seront évitées dans les parties suivantes
+    s.partie++;
+    s.manche = -1;
+    s.historique = [];
+    for (const x of s.joueurs.values()) { x.score = 0; x.derniersPoints = null; }
+    contenu.prechargerMedias(paquet.slice(0, 3)).then(() => contenu.prechargerMedias(paquet.slice(3)));
+    await contenu.prechargerMedias(paquet.slice(0, 1));
+    demarrerManche(s);
+    return json(res, 200, { ok: true, questions: paquet.length });
+  }
+
+  if (route === "/api/repondre") {
+    if (s.etat !== "question") return json(res, 400, { erreur: "Pas de question en cours." });
+    if (Date.now() > limitePerso(s, j) + TOLERANCE) return json(res, 400, { erreur: aEffet(j, "chrono") ? "Temps écoulé (chrono réduit !)" : "Temps écoulé." });
+    if (aEffet(j, "gel") && Date.now() < s.debutQ + 5000) return json(res, 400, { erreur: "❄️ Tu es gelé : attends quelques secondes." });
+    if (j.reponse !== null) return json(res, 400, { erreur: "Réponse déjà envoyée." });
+    j.reponse = Array.isArray(corps.reponse)
+      ? corps.reponse.slice(0, 2).map(x => String(x || "").slice(0, 60))
+      : String(corps.reponse || "").slice(0, 60);
+    diffuser(s);
+    verifierTousRepondu(s);
+    return json(res, 200, { ok: true });
+  }
+
+  if (route === "/api/liste") {
+    if (s.etat !== "question") return json(res, 400, { erreur: "Pas de question en cours." });
+    const el = s.paquet[s.manche];
+    if (!el.liste) return json(res, 400, { erreur: "Cette question n'est pas une liste." });
+    if (Date.now() > limitePerso(s, j) + TOLERANCE) return json(res, 400, { erreur: "Temps écoulé." });
+    if (aEffet(j, "gel") && Date.now() < s.debutQ + 5000) return json(res, 200, { ok: false, message: "❄️ Gelé : attends quelques secondes." });
+    const rep = String(corps.reponse || "").slice(0, 60);
+    if (!rep.trim()) return json(res, 200, { ok: false, message: "Écris une réponse." });
+    // la réponse est comparée à toutes les entrées de la liste ; les autres entrées servent de « mauvaises réponses » pour éviter les confusions
+    const items = el.liste.items;
+    let meilleur = -1, pm = 0;
+    items.forEach((it, i) => {
+      const autres = items.filter((_, k) => k !== i).flatMap(x => x.bons);
+      const r = contenu.noterElement({ bons: it.bons, autres, options: { court: 3, chiffres: true } }, rep);
+      if (r.points > pm) { pm = r.points; meilleur = i; }
+    });
+    if (meilleur < 0 || pm < 0.5) return json(res, 200, { ok: false, message: "Pas dans la liste." });
+    if (s.trouves.has(meilleur)) {
+      const par = s.trouves.get(meilleur);
+      return json(res, 200, { ok: false, message: par.id === j.id ? "Tu l'as déjà trouvée." : `Déjà trouvée par ${par.nom} !` });
+    }
+    s.trouves.set(meilleur, { id: j.id, nom: j.nom });
+    diffuser(s);
+    const fini = s.trouves.size === items.length;
+    if (fini) cloreManche(s);
+    return json(res, 200, { ok: true, reponse: items[meilleur].reponse, points: items[meilleur].points, numero: meilleur + 1 });
+  }
+
+  if (route === "/api/malus") {
+    const cfg = s.reglages.malus;
+    if (!cfg.actif) return json(res, 400, { erreur: "Les malus ne sont pas activés dans cette partie." });
+    if (!["question", "revelation", "pause"].includes(s.etat)) return json(res, 400, { erreur: "Pas maintenant." });
+    const type = String(corps.type || "");
+    if (!TYPES_MALUS.includes(type) || !cfg.types.includes(type)) return json(res, 400, { erreur: "Ce malus n'est pas disponible." });
+    if (!(j.cartes > 0)) return json(res, 400, { erreur: "Tu n'as plus de carte." });
+    const cible = type === "bouclier" ? j : s.joueurs.get(String(corps.cible || ""));
+    if (!cible) return json(res, 400, { erreur: "Choisis un joueur." });
+    if (type !== "bouclier" && cible.id === j.id) return json(res, 400, { erreur: "Pas sur toi-même !" });
+    j.cartes--;
+    if (type === "bouclier") { j.bouclier = true; flux(s, `🛡️ ${j.nom} se protège avec un bouclier.`); }
+    else if (cible.bouclier) { cible.bouclier = false; flux(s, `🛡️ ${cible.nom} a bloqué le malus de ${j.nom} avec son bouclier !`); }
+    else if (type === "vol") {
+      const vol = Math.min(0.25, Math.max(0, cible.score));
+      cible.score = Math.round((cible.score - vol) * 100) / 100; j.score = Math.round((j.score + vol) * 100) / 100;
+      flux(s, vol ? `💸 ${j.nom} vole ${String(vol).replace(".", ",")} pt à ${cible.nom} !` : `💸 ${j.nom} tente de voler ${cible.nom}… mais il n'a rien !`);
+    } else {
+      cible.attente = [...(cible.attente || []), { type, de: j.nom }];
+      flux(s, `💥 ${j.nom} lance « ${MALUS[type].split(" (")[0]} » sur ${cible.nom} pour la prochaine question !`);
+    }
+    diffuser(s);
+    return json(res, 200, { ok: true, cartes: j.cartes });
+  }
+
+  if (route === "/api/mjprogres") {
+    if (s.etat !== "minijeu" || !s.duellistes || !s.duellistes.includes(j.id)) return json(res, 200, { ok: true });
+    s.progres = s.progres || new Map();
+    s.progres.set(j.id, { texte: String(corps.texte || "").slice(0, 40), v: Math.max(0, Math.min(1000000, Number(corps.v) || 0)) });
+    diffuser(s);
+    return json(res, 200, { ok: true });
+  }
+
+  if (route === "/api/pret") {
+    if (s.etat !== "minijeu-intro") return json(res, 400, { erreur: "Pas de mini-jeu en attente." });
+    if (s.duellistes && !s.duellistes.includes(j.id)) return json(res, 200, { ok: true });
+    s.prets.add(j.id);
+    diffuser(s);
+    verifierTousPrets(s);
+    return json(res, 200, { ok: true });
+  }
+
+  if (route === "/api/mjscore") {
+    if (s.etat !== "minijeu") return json(res, 400, { erreur: "Pas de mini-jeu en cours." });
+    if (s.rapports.has(j.id) || (s.duellistes && !s.duellistes.includes(j.id))) return json(res, 200, { ok: true });
+    const el = s.paquet[s.manche], cfg = MJ[el.minijeu];
+    if (Date.now() < s.debutMJ - 500) return json(res, 400, { erreur: "Trop tôt." });
+    let v = Math.round(Number(corps.score));
+    if (!Number.isFinite(v)) return json(res, 400, { erreur: "Score invalide." });
+    v = Math.max(cfg.min || 0, Math.min(cfg.max, v));   // plafonds anti-triche
+    s.rapports.set(j.id, v);
+    diffuser(s);
+    verifierTousRapports(s);
+    return json(res, 200, { ok: true });
+  }
+
+  if (route === "/api/correction") {
+    if (!hote) return json(res, 403, { erreur: "Seul l'hôte mène la correction." });
+    if (s.etat !== "correction") return json(res, 400, { erreur: "Pas de correction en cours." });
+    const c = s.correction;
+    if (corps.action === "precedent") {
+      if (c.phase === "verdict") c.phase = "reponses";
+      else if (c.index > 0) { c.index--; c.phase = "verdict"; }
+    } else if (corps.action === "fin") {
+      return terminer(s), json(res, 200, { ok: true });
+    } else {
+      if (c.phase === "reponses") c.phase = "verdict";
+      else if (c.index < s.historique.length - 1) { c.index++; c.phase = "reponses"; }
+      else { terminer(s); return json(res, 200, { ok: true }); }
+    }
+    diffuser(s);
+    return json(res, 200, { ok: true });
+  }
+
+  if (route === "/api/retour") {
+    if (!hote) return json(res, 403, { erreur: "Seul l'hôte peut faire ça." });
+    clearTimeout(s.minuteur);
+    s.etat = "attente"; s.manche = -1; s.paquet = []; s.revelation = null; s.historique = []; s.correction = null;
+    for (const x of s.joueurs.values()) { x.score = 0; x.derniersPoints = null; x.reponse = null; }
+    diffuser(s);
+    return json(res, 200, { ok: true });
+  }
+
+  if (route === "/api/quitter") {
+    s.joueurs.delete(j.id);
+    if (s.hoteId === j.id) s.hoteId = s.joueurs.keys().next().value || null;
+    if (!s.joueurs.size) { clearTimeout(s.minuteur); salles.delete(s.code); }
+    else { if (s.etat === "question") verifierTousRepondu(s); verifierTousPrets(s); verifierTousRapports(s); diffuser(s); }
+    return json(res, 200, { ok: true });
+  }
+
+  json(res, 404, { erreur: "Route inconnue" });
+}
+
+function depuisCetOrdinateur(req) {
+  const ip = req.socket.remoteAddress || "";
+  return ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(ip) && !req.headers["x-forwarded-for"];
+}
+
+async function imageGalerie(res, id, i) {
+  try {
+    const { type, buf } = await contenu.octetsGalerie(id, parseInt(i, 10) || 0);
+    res.writeHead(200, { "Content-Type": type, "Content-Length": buf.length, "Cache-Control": "no-cache" });
+    res.end(buf);
+  } catch (e) { res.writeHead(404); res.end(); }
+}
+
+// ---------- médias (servis par le serveur pour cacher la réponse) ----------
+async function media(req, res, codeSalle, manche) {
+  const s = salles.get(codeSalle);
+  const m = parseInt(manche, 10);
+  const el = s && s.paquet[m];
+  if (!el || !el.media || m > s.manche) { res.writeHead(404); return res.end(); }
+  try {
+    const { type, buf } = await contenu.octetsMedia(el.media);
+    // gestion des « Range » pour que le lecteur audio puisse rejouer / avancer
+    const range = req.headers.range && /bytes=(\d*)-(\d*)/.exec(req.headers.range);
+    if (range) {
+      const debut = range[1] ? parseInt(range[1], 10) : 0;
+      const fin = range[2] ? Math.min(parseInt(range[2], 10), buf.length - 1) : buf.length - 1;
+      res.writeHead(206, { "Content-Type": type, "Content-Range": `bytes ${debut}-${fin}/${buf.length}`, "Accept-Ranges": "bytes", "Content-Length": fin - debut + 1, "Cache-Control": "private, max-age=3600" });
+      return res.end(buf.subarray(debut, fin + 1));
+    }
+    res.writeHead(200, { "Content-Type": type, "Content-Length": buf.length, "Accept-Ranges": "bytes", "Cache-Control": "private, max-age=3600" });
+    res.end(buf);
+  } catch (e) {
+    console.error("Média indisponible :", el.cle, "→", e.message);
+    res.writeHead(502); res.end();
+  }
+}
+
+// ---------- fichiers statiques ----------
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".png": "image/png", ".svg": "image/svg+xml", ".ico": "image/x-icon" };
+function statique(res, pathname) {
+  const fichier = path.normalize(path.join(PUBLIC, pathname === "/" ? "index.html" : pathname));
+  if (!fichier.startsWith(PUBLIC)) { res.writeHead(403); return res.end(); }
+  fs.readFile(fichier, (err, data) => {
+    if (err) { res.writeHead(404); return res.end("Introuvable"); }
+    res.writeHead(200, { "Content-Type": TYPES[path.extname(fichier)] || "application/octet-stream", "Cache-Control": "no-cache" });
+    res.end(data);
+  });
+}
+
+const serveur = http.createServer((req, res) => {
+  const url = new URL(req.url, "http://x");
+  if (url.pathname.startsWith("/api/")) return api(req, res, url).catch(e => { console.error(e); json(res, 500, { erreur: "Erreur serveur" }); });
+  const m = url.pathname.match(/^\/media\/([A-Z]{4})\/(\d+)$/);
+  if (m) return media(req, res, m[1], m[2]);
+  const g = url.pathname.match(/^\/galerie\/image\/([a-z0-9-]+)$/);
+  if (g) return imageGalerie(res, g[1], url.searchParams.get("i"));
+  let p;
+  try { p = decodeURIComponent(url.pathname); } catch { res.writeHead(400); return res.end(); }
+  statique(res, p);
+});
+
+// Ménage : supprime les parties inactives depuis 2 heures
+setInterval(() => {
+  for (const [c, s] of salles) if (Date.now() - s.activite > 2 * 3600 * 1000 && !s.clients.size) { clearTimeout(s.minuteur); salles.delete(c); }
+}, 10 * 60 * 1000);
+
+serveur.listen(PORT, () => {
+  console.log(`R_Culture en ligne : http://localhost:${PORT}`);
+  // recherche tranquille de toutes les photos et de tous les cris, enregistrés pour les prochaines fois
+  if (!process.env.SANS_PRECHAUFFAGE) setTimeout(() => contenu.prechauffer().then(() => console.log("Photos et cris : préchargement terminé.")), 3000);
+});

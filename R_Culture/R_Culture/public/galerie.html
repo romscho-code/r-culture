@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>R_Culture — Galerie des photos d'animaux</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+  .galerie-page{width:1200px;margin:30px auto 60px}
+  .galerie-page h1{margin:0 0 6px;font-size:34px}
+  .filtres{display:flex;gap:10px;align-items:center;margin:18px 0}
+  .filtres input{max-width:320px}
+  .filtres button{border:2px solid var(--trait);background:#fff;border-radius:10px;padding:8px 14px;cursor:pointer;font-weight:600}
+  .filtres button[aria-pressed=true]{background:var(--encre);color:#fff;border-color:var(--encre)}
+  .grille{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  .carte{background:var(--papier);border:1px solid var(--trait);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+  .carte .photo{height:200px;background:#e9e5da;display:flex;align-items:center;justify-content:center}
+  .carte img{max-width:100%;max-height:200px;object-fit:contain}
+  .carte .infos{padding:10px 12px;display:flex;align-items:center;gap:8px}
+  .carte .infos b{flex:1;font-size:15px;line-height:1.2}
+  .carte .infos small{display:block;color:var(--doux);font-weight:500;font-size:12px}
+  .fleche{border:0;background:var(--accent);color:#fff;border-radius:8px;width:34px;height:34px;cursor:pointer;font-weight:800}
+  .fleche:disabled{opacity:.35;cursor:default}
+  .avert{background:#fdf2e1;border:1px solid var(--demi);border-radius:12px;padding:10px 14px;font-weight:600}
+</style>
+</head>
+<body>
+<header class="barre"><div class="logo">R<span>_</span>Culture</div><div class="barre-info">Galerie des photos d'animaux</div></header>
+<main class="galerie-page">
+  <h1>Une seule bête par photo ?</h1>
+  <p class="sous">Chaque photo vient de Wikipédia. Si une photo montre plusieurs animaux (un coq <i>et</i> une poule…), un dessin, une carte ou un squelette, utilise ◀ ▶ pour passer à une autre photo de l'article. Le choix est enregistré tout de suite (fichier <code>choix-images.json</code>) et sera utilisé dans les parties.</p>
+  <p id="avert" class="avert cache">Les photos ne peuvent être changées que depuis l'ordinateur qui fait tourner le serveur (adresse http://localhost:3000).</p>
+  <div class="filtres">
+    <input id="recherche" placeholder="Chercher un animal…">
+    <button data-f="tous" aria-pressed="true">Tous</button>
+    <button data-f="connus">Connus</button>
+    <button data-f="rares">Rares</button>
+    <span class="sous" id="compte"></span>
+  </div>
+  <div id="grille" class="grille"></div>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+let animaux = [], modifiable = false, filtre = "tous";
+
+fetch("/api/galerie").then(r => r.json()).then(d => {
+  animaux = d.animaux; modifiable = d.modifiable;
+  $("#avert").classList.toggle("cache", modifiable);
+  dessiner();
+});
+
+function dessiner() {
+  const q = $("#recherche").value.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  const liste = animaux.filter(a =>
+    (filtre === "tous" || (filtre === "rares") === a.rare) &&
+    a.nom.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").includes(q));
+  $("#compte").textContent = liste.length + " animaux";
+  $("#grille").replaceChildren(...liste.map(carte));
+}
+
+function carte(a) {
+  const div = document.createElement("div"); div.className = "carte";
+  const photo = document.createElement("div"); photo.className = "photo";
+  const img = document.createElement("img"); img.loading = "lazy"; img.alt = a.nom;
+  img.src = `/galerie/image/${a.id}?i=${a.choisi}`;
+  img.onerror = () => { photo.textContent = "Aucune photo trouvée"; };
+  photo.append(img);
+  const infos = document.createElement("div"); infos.className = "infos";
+  const prec = document.createElement("button"); prec.className = "fleche"; prec.textContent = "◀"; prec.title = "Photo précédente";
+  const suiv = document.createElement("button"); suiv.className = "fleche"; suiv.textContent = "▶"; suiv.title = "Photo suivante";
+  const nom = document.createElement("b"); nom.textContent = a.nom;
+  const etat = document.createElement("small"); etat.textContent = "photo " + (a.choisi + 1);
+  nom.append(etat);
+  prec.disabled = suiv.disabled = !modifiable;
+  const changer = async sens => {
+    prec.disabled = suiv.disabled = true; etat.textContent = "chargement…";
+    try {
+      const r = await fetch("/api/galerie/changer", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: a.id, sens }) });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.erreur);
+      a.choisi = d.index;
+      etat.textContent = `photo ${d.index + 1} / ${d.total}`;
+      img.src = `/galerie/image/${a.id}?i=${d.index}&t=${Date.now()}`;
+    } catch (e) { etat.textContent = e.message; }
+    prec.disabled = suiv.disabled = false;
+  };
+  prec.onclick = () => changer(-1); suiv.onclick = () => changer(1);
+  infos.append(prec, nom, suiv);
+  div.append(photo, infos);
+  // nombre de photos disponibles : demandé une fois la photo affichée (pour ne pas bloquer le chargement)
+  let infoDemandee = false;
+  img.addEventListener("load", () => {
+    if (infoDemandee) return; infoDemandee = true;
+    fetch("/api/galerie/info?id=" + a.id).then(r => r.json()).then(d => { if (d.total) etat.textContent = `photo ${d.index + 1} / ${d.total}`; }).catch(() => {});
+  });
+  return div;
+}
+$("#recherche").oninput = dessiner;
+document.querySelectorAll(".filtres button").forEach(b => b.onclick = () => {
+  filtre = b.dataset.f;
+  document.querySelectorAll(".filtres button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  dessiner();
+});
+</script>
+</body>
+</html>
