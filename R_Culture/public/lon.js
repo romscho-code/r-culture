@@ -13,6 +13,7 @@ const LON = (() => {
     const g = cv.getContext("2d");
     const touches = { u: false, d: false, l: false, r: false };
     let ang = 0, dernierEnvoi = 0, angEnvoye = 0, spect = 0, finie = false;
+    const moiLocal = { x: 0, y: 0, init: false, tPrec: performance.now() };
     const mem = new Map();                       // id -> dernier PV vu
     const code = { KeyW: "u", ArrowUp: "u", KeyA: "l", ArrowLeft: "l", KeyS: "d", ArrowDown: "d", KeyD: "r", ArrowRight: "r" };
     const envoiIn = () => { dernierEnvoi = Date.now(); angEnvoye = ang; envoyer({ t: "in", ...touches, a: +ang.toFixed(3) }); };
@@ -32,7 +33,7 @@ const LON = (() => {
     // snapshot interpolé : on affiche légèrement dans le passé
     const courant = () => {
       if (!snaps.length) return null;
-      const t = performance.now() - 70;
+      const t = performance.now() - 55;
       let a = snaps[0], b = snaps[0];
       for (let i = 0; i < snaps.length; i++) { if (snaps[i].tl <= t) a = snaps[i]; if (snaps[i].tl > t) { b = snaps[i]; break; } b = snaps[i]; }
       if (a === b || b.tl === a.tl) return b.s;
@@ -46,10 +47,31 @@ const LON = (() => {
     let raf = 0;
     const dessiner = () => {
       raf = requestAnimationFrame(dessiner);
-      const s = courant(); g.fillStyle = "#0b1020"; g.fillRect(0, 0, L, H);
+      let s = courant(); g.fillStyle = "#0b1020"; g.fillRect(0, 0, L, H);
       if (!s) { g.fillStyle = "#fff"; g.font = "24px sans-serif"; g.textAlign = "center"; g.fillText("Connexion à l'arène…", L / 2, H / 2); return; }
       const M = LONMAP.liste[s.c];
-      const mien = s.p.find(p => p[0] === moi);
+      const mien0 = s.p.find(p => p[0] === moi);
+      const mien = mien0 ? mien0.slice() : mien0;
+      // prédiction locale : mon déplacement est calculé tout de suite chez moi (fluide), le serveur ne fait que corriger
+      const nowP = performance.now(), dtP = Math.min(0.05, (nowP - moiLocal.tPrec) / 1000); moiLocal.tPrec = nowP;
+      const dernier = snaps.length ? snaps[snaps.length - 1].s.p.find(p => p[0] === moi) : null;
+      if (mien && dernier && mien[6]) {
+        if (!moiLocal.init || s.t < 0) { moiLocal.x = dernier[2]; moiLocal.y = dernier[3]; moiLocal.init = true; }
+        else {
+          const bloque = dernier[10] > 0;
+          let dx = (touches.r ? 1 : 0) - (touches.l ? 1 : 0), dy = (touches.d ? 1 : 0) - (touches.u ? 1 : 0); const ln = Math.hypot(dx, dy);
+          if (ln && !bloque) { moiLocal.x += dx / ln * LONMAP.VITESSE * dtP; moiLocal.y += dy / ln * LONMAP.VITESSE * dtP; }
+          for (const [rx, ry, rr] of M.rocks) { const d = Math.hypot(moiLocal.x - rx, moiLocal.y - ry), mn = rr + LONMAP.RJ; if (d < mn && d > 0) { moiLocal.x = rx + (moiLocal.x - rx) / d * mn; moiLocal.y = ry + (moiLocal.y - ry) / d * mn; } }
+          const lim = LONMAP.limite(M, Math.atan2(moiLocal.y, moiLocal.x)) - LONMAP.RJ, dd = Math.hypot(moiLocal.x, moiLocal.y);
+          if (dd > lim) { moiLocal.x *= lim / dd; moiLocal.y *= lim / dd; }
+          const ex = dernier[2] - moiLocal.x, ey = dernier[3] - moiLocal.y, err = Math.hypot(ex, ey);
+          if (err > 140) { moiLocal.x = dernier[2]; moiLocal.y = dernier[3]; }                 // téléportation, piège, etc.
+          else if (bloque || !(touches.u || touches.d || touches.l || touches.r)) { moiLocal.x += ex * 0.2; moiLocal.y += ey * 0.2; }
+          else if (err > 70) { moiLocal.x += ex * 0.05; moiLocal.y += ey * 0.05; }
+        }
+        mien[2] = moiLocal.x; mien[3] = moiLocal.y;
+        const k = s.p.findIndex(p => p[0] === moi); s = { ...s, p: s.p.map((p, i) => i === k ? mien : p) };
+      } else if (mien && !mien[6]) moiLocal.init = false;
       const vivants = s.p.filter(p => p[6]);
       let cible = mien && mien[6] ? mien : (vivants.length ? vivants[spect % vivants.length] : mien || s.p[0]);
       const cx = cible ? cible[2] : 0, cy = cible ? cible[3] : 0;
@@ -72,7 +94,9 @@ const LON = (() => {
       for (const [x, y, arme, de] of s.k) { const proche = Math.hypot(x - cx, y - cy) < 130; if (de !== moi && !proche) continue;
         g.fillStyle = arme ? "#f87171" : "#fbbf24"; g.globalAlpha = de === moi ? 1 : 0.7; g.beginPath(); for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, r = i % 2 ? 7 : 15; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.closePath(); g.fill(); g.globalAlpha = 1; }
       // balles
-      g.fillStyle = "#fde047"; for (const [x, y] of s.b) { g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); }
+      g.fillStyle = "#fde047";
+      const age = snaps.length ? Math.min(0.12, (performance.now() - snaps[snaps.length - 1].tl) / 1000) : 0;
+      for (const [x, y, , vx, vy] of s.b) { g.beginPath(); g.arc(x + (vx || 0) * age, y + (vy || 0) * age, 6, 0, 7); g.fill(); }
       // joueurs
       const couleur = id => { let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) % 360; return `hsl(${h},75%,58%)`; };
       for (const p of s.p) {

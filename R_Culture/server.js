@@ -239,7 +239,9 @@ function cloreListe(s, el) {
 // ---------- mini-jeux ----------
 const sec = n => (n / 1000).toFixed(2).replace(".", ",");
 const LON = require("./lonserveur");
+const FL = require("./flserveur");
 const MJ = {
+  fl: { duree: FL.DUREE_MAX, mieux: "haut", unite: n => `${(n / 1000).toFixed(1).replace(".", ",")} s`, max: 130000, solo: [60000, 0] },
   lon: { duree: LON.DUREE_MAX, mieux: "haut", unite: n => String(n), max: 1, solo: [1, 0] },
   taupes: { duree: 30, mieux: "haut", unite: n => `${n} taupe${n > 1 ? "s" : ""}`, max: 120, solo: [25, 0] },
   simon: { duree: 60, mieux: "haut", unite: n => `niveau ${n}`, max: 40, solo: [9, 0] },
@@ -277,14 +279,16 @@ function lancerMiniJeu(s) {
   s.finManche = s.debutMJ + d;
   s.minuteur = setTimeout(() => cloreMiniJeu(s), 4000 + d + 6000);
   if (el.minijeu === "lon") demarrerLon(s, el);
+  if (el.minijeu === "fl") demarrerFl(s, el);
   diffuser(s);
 }
 
 // ---------- League of Noobs : simulation temps réel ----------
-function envoyerLon(s, e) {
-  const data = "event: lon\ndata: " + JSON.stringify(e) + "\n\n";
+function envoyer(s, nom, e) {
+  const data = "event: " + nom + "\ndata: " + JSON.stringify(e) + "\n\n";
   for (const c of s.clients) c.write(data);
 }
+const envoyerLon = (s, e) => envoyer(s, "lon", e);
 function demarrerLon(s, el) {
   clearInterval(s.lonTimer);
   const gens = participants(s).map(j => ({ id: j.id, nom: j.nom }));
@@ -302,6 +306,24 @@ function demarrerLon(s, el) {
     if (g.fini && now - g.tFin > 3000) { clearInterval(s.lonTimer); cloreLon(s); }
   }, 40);
 }
+// ---------- Fuis la lave (course aux flèches) ----------
+function demarrerFl(s, el) {
+  clearInterval(s.flTimer);
+  s.fl = FL.creer(participants(s).map(j => ({ id: j.id, nom: j.nom })), el.graine, s.debutMJ);
+  let prec = Date.now(), fin = false;
+  s.flTimer = setInterval(() => {
+    const g = s.fl;
+    if (!g || s.etat !== "minijeu" || salles.get(s.code) !== s) return clearInterval(s.flTimer);
+    const now = Date.now(), dt = (now - prec) / 1000; prec = now;
+    FL.maj(g, dt);
+    let change = false;
+    for (const m of g.nouveauxMorts.splice(0)) { s.rapports.set(m.id, m.ms); change = true; }
+    envoyer(s, "fl", FL.instantane(g));
+    if (change) diffuser(s);
+    if (g.fini && !fin) { fin = true; setTimeout(() => { clearInterval(s.flTimer); s.fl = null; for (const j of participants(s)) if (!s.rapports.has(j.id)) s.rapports.set(j.id, 1); verifierTousRapports(s); }, 2500); }
+  }, 40);
+}
+
 function cloreLon(s) {
   if (s.etat !== "minijeu") return;
   clearTimeout(s.minuteur); clearInterval(s.lonTimer);
@@ -578,6 +600,11 @@ async function api(req, res, url) {
 
   if (route === "/api/lon") {
     if (s.etat === "minijeu" && s.lon) LON.entree(s.lon, j.id, { t: String(corps.t), u: corps.u, d: corps.d, l: corps.l, r: corps.r, a: Number(corps.a) });
+    return json(res, 200, { ok: true });
+  }
+
+  if (route === "/api/fl") {
+    if (s.etat === "minijeu" && s.fl) FL.entree(s.fl, j.id, { t: String(corps.t), n: corps.n });
     return json(res, 200, { ok: true });
   }
 

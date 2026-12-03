@@ -21,5 +21,5 @@
       portals: [P(425, 45), P(425, 225)] }
   ];
   const limite = (m, a) => R * (1 + m.amp * Math.sin(m.k * a + m.phi));
-  return { R, liste, limite, RMAX: R * 1.1 };
+  return { R, liste, limite, RMAX: R * 1.1, VITESSE: 290, RJ: 16 };
 });

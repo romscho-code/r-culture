@@ -208,3 +208,7 @@ Dans le salon, le bouton **« Copier le lien d'invitation »** donne une adresse
   - Buissons pour se cacher, plantes 🌿 qui soignent 1 cœur (elles repoussent après 20 s), portails 🌀 (8 s d'attente), rochers qui bloquent les balles.
   - Zone de poison qui rétrécit : 1 seconde dehors = −1 cœur (le compteur repart à zéro en rentrant dans la zone).
   - Dernier en vie : 2 pts, 2e : 1 pt, 3e : 0,5 pt. Les éliminés regardent la fin (clic = changer de joueur).
+
+## Version 8c
+- **League of Noobs plus fluide** : ton déplacement est calculé tout de suite chez toi (le serveur ne fait que corriger), les balles sont lissées, vitesse portée à 290 (proche de LoL).
+- **Fuis la lave** (Mini-jeux) : tape la flèche affichée (↑ ↓ ← → ou W A S D) le plus vite possible. Chaque bonne flèche te fait remonter ; trop lent, ton personnage descend vers la lave, de plus en plus vite avec le temps. Mauvaise touche = tu redescends. On voit tous les autres joueurs en direct. Classement selon le temps tenu.

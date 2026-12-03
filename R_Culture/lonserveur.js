@@ -1,7 +1,7 @@
 // League of Noobs — simulation côté serveur (tout se passe ici : les clients envoient seulement leurs touches)
 const MAPS = require("./public/lonmap.js");
 
-const RAYON_JOUEUR = 16, VITESSE = 230, PV = 3;
+const RAYON_JOUEUR = MAPS.RJ, VITESSE = MAPS.VITESSE, PV = 3;
 const RECHARGE_TIR = 3, RECHARGE_PIEGE = 15, RECHARGE_PORTAIL = 8, RECHARGE_PLANTE = 20;
 const VITESSE_BALLE = 650, VIE_BALLE = 0.95, RAYON_BALLE = 5;
 const ARMEMENT_PIEGE = 1, DUREE_BLOCAGE = 3;
@@ -145,7 +145,7 @@ function instantane(g) {
     c: g.carte, t: arrondi(g.t, 2), z: Math.round(g.zone), f: g.fini ? 1 : 0, ev: g.ev,
     p: g.pl.map(p => [p.id, p.nom, arrondi(p.x), arrondi(p.y), arrondi(p.ang, 2), p.hp, p.vivant ? 1 : 0, arrondi(p.cdTir), arrondi(p.cdPiege), arrondi(p.cdPortail),
       arrondi(p.blocage), arrondi(p.touche, 2), dans(p) ? 1 : 0, p.place || 0]),
-    b: g.balles.map(b => [arrondi(b.x), arrondi(b.y), b.de]),
+    b: g.balles.map(b => [arrondi(b.x), arrondi(b.y), b.de, Math.round(b.vx), Math.round(b.vy)]),
     k: g.pieges.map(t => [arrondi(t.x), arrondi(t.y), t.age >= ARMEMENT_PIEGE ? 1 : 0, t.de]),
     r: g.plantes.map(v => v > 0 ? arrondi(v) : 0)
   };
