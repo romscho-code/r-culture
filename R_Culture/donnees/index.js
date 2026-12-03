@@ -213,7 +213,7 @@ function anagrammes() {
 // Chaque manche « mini-jeu » : explication, tout le monde clique « OK », puis le jeu se lance. Classement → points selon le nombre de joueurs.
 const MINIJEUX = {
   frappe: { nom: "Frappe rapide", type: "Mini-jeux · Frappe rapide", detail: "Frappe rapide : le plus de mots recopiés en 45 secondes", desc: "Recopie le plus de mots possible en 45 s." },
-  arene: { nom: "Arène en feu", type: "Mini-jeux · Arène en feu", detail: "Arène en feu : survivre le plus longtemps sur la plate-forme", desc: "Saute au-dessus de la barre de feu et esquive les fusées (40 s max)." },
+  lon: { nom: "League of Noobs", type: "Mini-jeux · League of Noobs", detail: "League of Noobs : le dernier survivant de l'arène gagne (2 pts, 1 pt, 0,5 pt)", desc: "Arène en vue de dessus : tire, pose des pièges, survis à la zone de poison. Dernier debout = 2 pts (à plusieurs !)." },
   asteroides: { nom: "Survie astéroïdes", type: "Mini-jeux · Survie astéroïdes", detail: "Survie astéroïdes : le vaisseau qui tient le plus longtemps gagne", desc: "Esquive les astéroïdes le plus longtemps possible." },
   duel: { nom: "Duel western", type: "Mini-jeux · Duel western", detail: "Duel western : le tireur le plus rapide gagne", desc: "Tire au signal : 5 duels, le plus rapide gagne." }
 };
@@ -261,7 +261,7 @@ CATEGORIES.push({
 });
 CATEGORIES.push({
   id: "minijeux", nom: "Mini-jeux", desc: "Parties rapides à jouer ensemble : le classement donne les points (solo ou à plusieurs).",
-  sous: ["frappe", "asteroides", "arene", "duel"].map(k => [k, MINIJEUX[k]]).map(([id, m]) => ({ id, nom: m.nom, desc: m.desc, defaut: true, n: 12, fabrique: () => [elementsMiniJeu(id)] }))
+  sous: ["frappe", "asteroides", "lon", "duel"].map(k => [k, MINIJEUX[k]]).map(([id, m]) => ({ id, nom: m.nom, desc: m.desc, defaut: id !== "lon", n: 12, fabrique: () => [elementsMiniJeu(id)] }))
 });
 
 CATEGORIES.push({

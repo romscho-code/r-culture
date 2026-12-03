@@ -14,7 +14,7 @@ const MiniJeux = (() => {
   const MOTS = ("maison jardin soleil voiture chemin fenêtre lumière montagne rivière orange banane fromage chocolat bateau avion train vélo école livre cahier stylo crayon table chaise lampe miroir tapis porte escalier cuisine salon chambre garage voisin ami famille enfant parent village ville pays océan plage sable vague nuage orage neige hiver printemps été automne forêt arbre feuille fleur oiseau cheval chien chat souris lapin renard loup ours poisson tortue serpent étoile lune planète fusée robot ordinateur clavier écran musique guitare piano tambour chanson danse théâtre cinéma voyage valise billet musée château pirate trésor dragon chevalier magicien sorcière aventure mystère courage vitesse énergie silence couleur rouge bleu vert jaune violet blanc noir gris rapide lent grand petit joyeux calme fort léger lourd chaud froid doux sucré salé pomme poire fraise cerise citron melon tomate carotte salade soupe gâteau bonbon pain beurre lait café thé jus eau glace feu terre air vent pluie arc-en-ciel horloge minute seconde matin midi soir nuit semaine mois année demain hier toujours jamais parfois souvent ensemble équipe victoire défi record partie joueur manette niveau score bonus").split(" ");
 
   const s2 = v => (v / 1000).toFixed(2).replace(".", ",");
-  const libelle = (jeu, v) => jeu === "corde" ? `${v} coups` : jeu === "taupes" ? `${v} taupe${v > 1 ? "s" : ""}` : jeu === "simon" ? `niveau ${v}` : jeu === "calcul" ? `${s2(v)} s` : jeu === "pile" ? `écart total ${s2(v)} s` : ["cible", "chaine", "couleur"].includes(jeu) ? `${s2(v)} s` : jeu === "frappe" ? `${v} mot${v > 1 ? "s" : ""}` : jeu === "asteroides" || jeu === "arene" ? `${(v / 1000).toFixed(1).replace(".", ",")} s de survie` : `${(v / 1000).toFixed(2).replace(".", ",")} s au total`;
+  const libelle = (jeu, v) => jeu === "corde" ? `${v} coups` : jeu === "taupes" ? `${v} taupe${v > 1 ? "s" : ""}` : jeu === "simon" ? `niveau ${v}` : jeu === "calcul" ? `${s2(v)} s` : jeu === "pile" ? `écart total ${s2(v)} s` : ["cible", "chaine", "couleur"].includes(jeu) ? `${s2(v)} s` : jeu === "frappe" ? `${v} mot${v > 1 ? "s" : ""}` : jeu === "asteroides" ? `${(v / 1000).toFixed(1).replace(".", ",")} s de survie` : `${(v / 1000).toFixed(2).replace(".", ",")} s au total`;
 
   function arreter() { if (actif) { actif.arreter(); actif = null; } }
 
@@ -30,7 +30,7 @@ const MiniJeux = (() => {
     const arreterTout = () => { mort = true; cancelAnimationFrame(raf); clearInterval(iv); clearTimeout(fin); nettoyages.forEach(f => f()); deco.classList.add("cache"); };
     actif = { arreter: () => { arreterTout(); } };
 
-    const jeux = { corde, frappe, asteroides, duel, cible, chaine, pile, couleur, taupes, simon, calcul, arene };
+    const jeux = { corde, frappe, asteroides, duel, cible, chaine, pile, couleur, taupes, simon, calcul };
     deco.classList.remove("cache");
     let dernier = null;
     iv = setInterval(() => {
@@ -371,60 +371,6 @@ const MiniJeux = (() => {
     };
     montre();
     c.minuteur(() => { if (c.vivant()) c.terminer(performance.now() - t0 + erreurs * 2000 + (N - n) * 8000); });
-  }
-
-  // ---------- arène en feu : survie style plateforme (barre de feu qui tourne + fusées) ----------
-  function arene(c) {
-    const L = 900, H = 520, r = c.rng, SOL = 440;
-    const cv = document.createElement("canvas"); cv.width = L; cv.height = H; c.scene.append(cv);
-    const g = cv.getContext("2d");
-    const plateformes = [[150, SOL, 600, 20], [210, 330, 130, 14], [560, 330, 130, 14]];
-    const P = { x: 250, y: SOL - 32, w: 22, h: 32, vx: 0, vy: 0, sol: false, coyote: 0 };
-    const fusees = []; let t = 2.5;
-    while (t < c.duree / 1000 + 2) { fusees.push({ t, cote: r() < 0.5 ? 0 : 1, y: 250 + r() * 190, v: 330 + t * 6 }); t += Math.max(0.55, 2.2 - t * 0.045) * (0.7 + r() * 0.6); }
-    let fi = 0; const vol = []; const alertes = [];
-    const touches = {};
-    const cle = ev => ({ ArrowLeft: "g", q: "g", a: "g", ArrowRight: "d", d: "d", ArrowUp: "s", z: "s", w: "s", " ": "s" })[ev.key.length === 1 ? ev.key.toLowerCase() : ev.key];
-    c.ecoute(document, "keydown", ev => { const k = cle(ev); if (k) { touches[k] = true; ev.preventDefault(); } });
-    c.ecoute(document, "keyup", ev => { const k = cle(ev); if (k) touches[k] = false; });
-    let prec = performance.now(), temps = 0, fini = false;
-    const boules = tt => { const th = tt * (1.5 + tt * 0.035), res = []; for (let d = 25; d <= 200; d += 25) res.push([450 + Math.cos(th) * d, SOL - 30 + Math.sin(th) * d, 10]); return res; };
-    const dessiner = () => {
-      g.fillStyle = "#1a1033"; g.fillRect(0, 0, L, H);
-      g.fillStyle = "#2d1b55"; g.fillRect(0, SOL + 60, L, H);
-      for (const [x, y, w, h] of plateformes) { g.fillStyle = "#b45309"; g.fillRect(x, y, w, h); g.fillStyle = "#22c55e"; g.fillRect(x, y, w, 5); }
-      for (const [x, y, rr] of boules(temps)) { g.fillStyle = "#f97316"; g.beginPath(); g.arc(x, y, rr, 0, 7); g.fill(); g.fillStyle = "#fde047"; g.beginPath(); g.arc(x, y, rr * 0.5, 0, 7); g.fill(); }
-      g.fillStyle = "#475569"; g.beginPath(); g.arc(450, SOL - 30, 9, 0, 7); g.fill();
-      for (const a of alertes) { g.fillStyle = "#ef4444"; g.font = "bold 26px sans-serif"; g.textAlign = a.cote ? "right" : "left"; g.fillText("⚠", a.cote ? L - 14 : 14, a.y + 8); }
-      for (const f of vol) { g.fillStyle = "#e5e7eb"; g.fillRect(f.x - 20, f.y - 8, 40, 16); g.fillStyle = "#ef4444"; g.fillRect(f.cote ? f.x - 20 : f.x + 10, f.y - 8, 10, 16); }
-      g.fillStyle = fini ? "#ff5a4f" : "#ef4444"; g.fillRect(P.x - P.w / 2, P.y, P.w, P.h * 0.45);
-      g.fillStyle = "#3b82f6"; g.fillRect(P.x - P.w / 2, P.y + P.h * 0.45, P.w, P.h * 0.55);
-      g.fillStyle = "#fcd9b6"; g.fillRect(P.x - 6, P.y + 6, 12, 8);
-    };
-    const mort = () => { fini = true; dessiner(); c.bip && c.bip([[200, 0.2], [120, 0.35]], "sawtooth", 0.1); setTimeout(() => c.terminer(Math.min(c.duree, temps * 1000)), 700); };
-    const boucle = now => {
-      if (!c.vivant() || fini) return;
-      const dt = Math.min(0.05, (now - prec) / 1000); prec = now; temps = (Date.now() - c.t0) / 1000;
-      P.vx = ((touches.d ? 1 : 0) - (touches.g ? 1 : 0)) * 260;
-      P.coyote = P.sol ? 0.1 : P.coyote - dt;
-      if (touches.s && P.coyote > 0) { P.vy = -560; P.coyote = 0; P.sol = false; c.bip && c.bip([[520, 0.06]], "square", 0.04); }
-      P.vy += 1500 * dt; const yPrec = P.y + P.h;
-      P.x += P.vx * dt; P.y += P.vy * dt; P.sol = false;
-      for (const [x, y, w] of plateformes) if (P.vy >= 0 && yPrec <= y + 6 && P.y + P.h >= y && P.x + P.w / 2 > x && P.x - P.w / 2 < x + w) { P.y = y - P.h; P.vy = 0; P.sol = true; }
-      P.x = Math.max(11, Math.min(L - 11, P.x));
-      while (fi < fusees.length && fusees[fi].t - 1 <= temps) { const f = fusees[fi++]; alertes.push({ ...f, fin: f.t }); }
-      for (let k = alertes.length - 1; k >= 0; k--) if (alertes[k].fin <= temps) { const f = alertes.splice(k, 1)[0]; vol.push({ x: f.cote ? L + 20 : -20, y: f.y, v: f.v, cote: f.cote }); c.bip && c.bip([[240, 0.15]], "sawtooth", 0.05); }
-      for (const f of vol) f.x += (f.cote ? -f.v : f.v) * dt;
-      for (let k = vol.length - 1; k >= 0; k--) if (vol[k].x < -60 || vol[k].x > L + 60) vol.splice(k, 1);
-      c.info.textContent = "Survie : " + temps.toFixed(1).replace(".", ",") + " s";
-      const touche = boules(temps).some(([x, y, rr]) => x > P.x - P.w / 2 - rr && x < P.x + P.w / 2 + rr && y > P.y - rr && y < P.y + P.h + rr && Math.hypot(Math.max(Math.abs(x - P.x) - P.w / 2, 0), Math.max(Math.abs(y - (P.y + P.h / 2)) - P.h / 2, 0)) < rr * 0.85)
-        || vol.some(f => Math.abs(f.x - P.x) < 20 + P.w / 2 - 3 && Math.abs(f.y - (P.y + P.h / 2)) < 8 + P.h / 2 - 3);
-      if (touche || P.y > H + 20) return mort();
-      dessiner();
-      if (temps * 1000 >= c.duree) { fini = true; c.terminer(c.duree); return; }
-      c.raf(boucle);
-    };
-    c.raf(boucle);
   }
 
   return { demarrer, arreter, libelle };

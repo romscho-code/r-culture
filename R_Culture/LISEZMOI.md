@@ -199,3 +199,12 @@ Dans le salon, le bouton **« Copier le lien d'invitation »** donne une adresse
 - **Survie astéroïdes** : astéroïdes de tous les côtés après ~12 s, et une météorite géante (moitié de l'écran) vers la fin.
 - **Listes à compléter** : 23 listes de plus (48 au total).
 - **Malus** : option dans le salon (case « Activer les malus » + choix des malus). Tous les 4 questions chaque joueur gagne une carte, jouable via le bouton « 🎴 Malus » (en bas à droite) : chrono réduit, gel 5 s, écran flou, écran à l'envers, sans effacer, vol de 0,25 pt, bouclier.
+
+## Version 8b
+- Le mini-jeu « Arène en feu » est retiré.
+- **Plus de répétitions** : un même type de question ne revient jamais deux fois de suite, et un mini-jeu ne revient qu'après 3 autres mini-jeux différents (quand il y en a assez de cochés).
+- **League of Noobs** (Mini-jeux, non coché par défaut car une partie dure jusqu'à 2 min) : arène vue de dessus, 3 cartes (clairière, ruines, marais), chacun apparaît isolé avec 3 cœurs.
+  - Déplacement : W A S D (ou Z Q S D sur clavier français) ; clic gauche = tir (3 s de rechargement) ; clic droit = piège devant soi (15 s ; armé après 1 s ; bloque 3 s celui qui marche dessus).
+  - Buissons pour se cacher, plantes 🌿 qui soignent 1 cœur (elles repoussent après 20 s), portails 🌀 (8 s d'attente), rochers qui bloquent les balles.
+  - Zone de poison qui rétrécit : 1 seconde dehors = −1 cœur (le compteur repart à zéro en rentrant dans la zone).
+  - Dernier en vie : 2 pts, 2e : 1 pt, 3e : 0,5 pt. Les éliminés regardent la fin (clic = changer de joueur).

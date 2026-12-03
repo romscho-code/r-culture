@@ -335,3 +335,5 @@ body.fx-miroir #vue-jeu{transform:rotate(180deg)}
 .modale-malus .liste{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 .modale-malus button.sel{outline:3px solid #facc15}
 .btn.secondaire{background:#334155}
+
+.lon-canvas{width:100%;max-width:900px;border-radius:12px;display:block;margin:0 auto;cursor:crosshair;background:#0b1020}

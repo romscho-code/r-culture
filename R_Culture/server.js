@@ -45,6 +45,24 @@ const nettoyerNom = n => String(n || "").replace(/[\u0000-\u001f]/g, "").trim().
 const urlMedia = (s, m) => `/media/${s.code}/${m}?v=${s.partie}`;
 
 // ---------- état d'une salle ----------
+// évite qu'un même type de question ou de mini-jeu revienne tout de suite : un mini-jeu ne revient qu'après d'autres
+function espacer(paquet) {
+  const cle = e => e.minijeu ? (e.duel ? "d:" : "") + e.minijeu : null;
+  const nbMJ = new Set(paquet.map(cle).filter(Boolean)).size;
+  const fenetre = Math.max(0, Math.min(3, nbMJ - 1));
+  const reste = [...paquet], res = [], recents = [];
+  while (reste.length) {
+    const prec = res[res.length - 1];
+    const ok = e => (!prec || e.type !== prec.type) && (!e.minijeu || !recents.slice(-fenetre || undefined).includes(cle(e)) || !fenetre);
+    let k = reste.findIndex(ok);
+    if (k < 0) k = reste.findIndex(e => !prec || e.type !== prec.type);
+    if (k < 0) k = 0;
+    const e = reste.splice(k, 1)[0];
+    res.push(e); if (e.minijeu) recents.push(cle(e));
+  }
+  return res;
+}
+
 function nouvelleSalle() {
   const s = {
     code: codeSalle(), hoteId: null, joueurs: new Map(), clients: new Set(),
@@ -220,8 +238,9 @@ function cloreListe(s, el) {
 
 // ---------- mini-jeux ----------
 const sec = n => (n / 1000).toFixed(2).replace(".", ",");
+const LON = require("./lonserveur");
 const MJ = {
-  arene: { duree: 40, mieux: "haut", unite: n => `${(n / 1000).toFixed(1).replace(".", ",")} s`, max: 40000, solo: [30000, 0] },
+  lon: { duree: LON.DUREE_MAX, mieux: "haut", unite: n => String(n), max: 1, solo: [1, 0] },
   taupes: { duree: 30, mieux: "haut", unite: n => `${n} taupe${n > 1 ? "s" : ""}`, max: 120, solo: [25, 0] },
   simon: { duree: 60, mieux: "haut", unite: n => `niveau ${n}`, max: 40, solo: [9, 0] },
   calcul: { duree: 60, mieux: "bas", unite: n => `${sec(n)} s`, max: 90000, min: 3000, solo: [15000, 45000] },
@@ -243,6 +262,7 @@ function verifierTousPrets(s) {
 }
 function verifierTousRapports(s) {
   const a = participants(s);
+  if (s.etat === "minijeu" && s.paquet[s.manche].minijeu === "lon") { if (!a.length) cloreLon(s); return; }
   if (s.etat === "minijeu" && (!a.length || a.every(j => s.rapports.has(j.id)))) cloreMiniJeu(s);
 }
 function lancerMiniJeu(s) {
@@ -255,11 +275,56 @@ function lancerMiniJeu(s) {
   s.debutMJ = Date.now() + 4000;            // 3-2-1 affiché chez tous les joueurs
   s.dureeManche = d;
   s.finManche = s.debutMJ + d;
-  s.minuteur = setTimeout(() => cloreMiniJeu(s), 4000 + d + 3000);
+  s.minuteur = setTimeout(() => cloreMiniJeu(s), 4000 + d + 6000);
+  if (el.minijeu === "lon") demarrerLon(s, el);
   diffuser(s);
+}
+
+// ---------- League of Noobs : simulation temps réel ----------
+function envoyerLon(s, e) {
+  const data = "event: lon\ndata: " + JSON.stringify(e) + "\n\n";
+  for (const c of s.clients) c.write(data);
+}
+function demarrerLon(s, el) {
+  clearInterval(s.lonTimer);
+  const gens = participants(s).map(j => ({ id: j.id, nom: j.nom }));
+  s.lon = LON.creer(gens, el.graine, s.debutMJ);
+  let prec = Date.now();
+  s.lonTimer = setInterval(() => {
+    const g = s.lon;
+    if (!g || s.etat !== "minijeu" || salles.get(s.code) !== s) return clearInterval(s.lonTimer);
+    const now = Date.now(), dt = (now - prec) / 1000; prec = now;
+    LON.maj(g, dt);
+    for (const p of g.pl) if (!p.vivant) s.rapports.set(p.id, 1);      // éliminés : « ✓ » dans la liste
+    const mort = g.ev.some(e => e[0] === "mort");
+    envoyerLon(s, LON.instantane(g));
+    if (mort) diffuser(s);
+    if (g.fini && now - g.tFin > 3000) { clearInterval(s.lonTimer); cloreLon(s); }
+  }, 40);
+}
+function cloreLon(s) {
+  if (s.etat !== "minijeu") return;
+  clearTimeout(s.minuteur); clearInterval(s.lonTimer);
+  const el = s.paquet[s.manche], g = s.lon;
+  if (g && !g.fini) LON.terminer(g);
+  const POINTS = [2, 1, 0.5];
+  const place = new Map((g ? g.pl : []).map(p => [p.id, p.place || g.pl.length]));
+  const joueurs = [...s.joueurs.values()];
+  const resultats = joueurs.map(j => {
+    const rang = place.get(j.id) || null, jouait = place.has(j.id);
+    const nbJ = g ? g.pl.length : 0;
+    const points = !jouait ? 0 : nbJ === 1 ? (rang === 1 ? 1 : 0) : (POINTS[rang - 1] || 0);
+    return { id: j.id, nom: j.nom, reponse: jouait ? (rang === 1 ? "dernier survivant" : "") : "", points, fautes: null, raison: "mj", rang: jouait ? rang : null,
+      texte: !jouait ? "absent" : nbJ === 1 ? (rang === 1 ? "survivant" : "éliminé") : (rang === 1 ? "1er" : rang + "e") + " sur " + nbJ };
+  });
+  for (const r of resultats) { const j = s.joueurs.get(r.id); j.score += r.points; j.derniersPoints = r.points; }
+  const gagnant = resultats.find(r => r.rang === 1);
+  s.lon = null;
+  finaliserManche(s, el, resultats, gagnant ? "🏆 " + gagnant.nom + " gagne League of Noobs !" : "League of Noobs terminé");
 }
 function cloreMiniJeu(s) {
   if (s.etat !== "minijeu") return;
+  if (s.paquet[s.manche].minijeu === "lon") return cloreLon(s);
   clearTimeout(s.minuteur);
   const el = s.paquet[s.manche], cfg = MJ[el.minijeu];
   const joueurs = [...s.joueurs.values()];
@@ -433,7 +498,7 @@ async function api(req, res, url) {
       return json(res, 400, { erreur: "Impossible de préparer les questions (connexion Internet ?)." });
     }
     // « questions en or » : points doublés (environ 1 question sur 5, jamais les 2 premières)
-    s.paquet = paquet.map((e, i) => ({ ...e, or: !e.minijeu && !e.fatals && i >= 2 && Math.random() < 0.22 }));
+    s.paquet = espacer(paquet).map((e, i) => ({ ...e, or: !e.minijeu && !e.fatals && i >= 2 && Math.random() < 0.22 }));
     for (const e of paquet) s.dejaVus.add(e.cle);   // ces questions seront évitées dans les parties suivantes
     s.partie++;
     s.manche = -1;
@@ -509,6 +574,11 @@ async function api(req, res, url) {
     }
     diffuser(s);
     return json(res, 200, { ok: true, cartes: j.cartes });
+  }
+
+  if (route === "/api/lon") {
+    if (s.etat === "minijeu" && s.lon) LON.entree(s.lon, j.id, { t: String(corps.t), u: corps.u, d: corps.d, l: corps.l, r: corps.r, a: Number(corps.a) });
+    return json(res, 200, { ok: true });
   }
 
   if (route === "/api/mjprogres") {

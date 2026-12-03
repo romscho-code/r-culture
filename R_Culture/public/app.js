@@ -59,6 +59,7 @@ function connecter() {
   if (source) source.close();
   source = new EventSource("/api/evenements?" + new URLSearchParams(session));
   source.onmessage = e => afficher(JSON.parse(e.data));
+  source.addEventListener("lon", e => { if (typeof LON !== "undefined") LON.recevoir(JSON.parse(e.data)); });
   source.onerror = () => {
     if (source.readyState === EventSource.CLOSED) {
       sessionStorage.removeItem("rc-session");
@@ -94,7 +95,7 @@ function afficher(e) {
   if (["question", "revelation", "pause"].includes(e.etat)) afficherJeu(e);
   else arreterChrono();
   if (["minijeu-intro", "minijeu"].includes(e.etat)) afficherMiniJeu(e);
-  else if (typeof MiniJeux !== "undefined") MiniJeux.arreter();
+  else { if (typeof MiniJeux !== "undefined") MiniJeux.arreter(); if (typeof LON !== "undefined") LON.arreter(); }
   if (e.etat === "correction") afficherCorrection(e, hote);
   if (e.etat === "fin") afficherFin(e, hote);
 }
@@ -380,7 +381,7 @@ const MJ_TEXTES = {
   chaine: { emoji: "⚡", titre: "Cibles en chaîne", regles: "15 cibles apparaissent l'une après l'autre : touche-les toutes le plus vite possible. Le chrono part dès la première. Le temps le plus bas gagne." },
   pile: { emoji: "⏱️", titre: "Pile à l'heure", regles: "3 essais. On te donne un temps (ex. 2,00 s) : clique sur Départ, puis sur Stop quand tu penses que ce temps est écoulé. Le chrono disparaît en cours de route ! L'écart total le plus petit gagne." },
   couleur: { emoji: "🎨", titre: "Mot-couleur", regles: "10 mots s'affichent (ex. « ROUGE » écrit en bleu). Clique sur le bouton de la COULEUR D'ÉCRITURE, pas sur le mot lu. Une erreur = +1,5 s. Le temps le plus bas gagne." },
-  arene: { emoji: "🔥", titre: "Arène en feu", regles: "Tu es sur une plate-forme au-dessus du vide. Flèches (ou Q/D) pour bouger, Espace (ou ↑) pour sauter. Une barre de feu tourne au milieu (de plus en plus vite) : saute par-dessus ! Des fusées arrivent de chaque côté (un ⚠ rouge les annonce). Tomber dans le vide ou être touché = fini. 40 secondes maximum." },
+  lon: { emoji: "🏹", titre: "League of Noobs", regles: "Arène vue de dessus : chacun apparaît seul dans son coin, avec 3 cœurs. Déplace-toi avec W A S D (ou Z Q S D) ; clic gauche = tirer un coup de pistolet vers la souris (rechargement 3 s) ; clic droit = poser un piège devant toi (15 s ; armé après 1 s : celui qui marche dessus, toi compris, est bloqué 3 s). Cache-toi dans les buissons, soigne-toi (+1 cœur) en marchant sur les plantes 🌿 (elles repoussent après 20 s), traverse la carte avec les portails 🌀 (8 s d'attente). La zone de poison rétrécit : y rester 1 s = −1 cœur. Dernier en vie : 2 pts, 2ᵉ : 1 pt, 3ᵉ : 0,5 pt. Partie de 2 minutes maximum." },
   taupes: { emoji: "🐹", titre: "Taupes", regles: "Pendant 30 secondes, des taupes sortent des trous une par une. Clique dessus avant qu'elles rentrent ! Ça accélère. Le plus de taupes touchées gagne." },
   simon: { emoji: "🧠", titre: "Simon", regles: "Les couleurs s'allument dans un certain ordre : regarde bien puis répète la suite en cliquant. À chaque niveau, une couleur de plus. Une erreur et c'est fini : le plus haut niveau gagne." },
   calcul: { emoji: "🧮", titre: "Calcul éclair", regles: "8 petits calculs de tête (additions, soustractions, tables). Tape le résultat puis Entrée. Une erreur = +2 s. Le temps le plus bas gagne." },
@@ -393,7 +394,7 @@ function afficherMiniJeu(e) {
   const spectateur = !!duel && !duel.some(d => d.id === session.id);
   const nomsDuel = duel ? `⚔️ ${duel[0].nom}  contre  ${duel[1].nom}` : "";
   if (e.etat === "minijeu-intro") {
-    mjLance = false; MiniJeux.arreter();
+    mjLance = false; MiniJeux.arreter(); LON.arreter();
     $("#mj-intro").classList.remove("cache"); $("#mj-jeu").classList.add("cache"); $("#mj-fini").classList.add("cache");
     $("#mj-etiq").textContent = (duel ? "Duel" : "Mini-jeu") + ` · manche ${e.manche} / ${e.totalManches}`;
     $("#mj-titre").textContent = t.titre; $("#mj-emoji").textContent = t.emoji; $("#mj-regles").textContent = t.regles;
@@ -439,6 +440,7 @@ function afficherMiniJeu(e) {
     const progres = duel ? texte => { const maintenant = Date.now(); clearTimeout(enAttente);
       if (maintenant - dernierEnvoi > 350) { dernierEnvoi = maintenant; post("mjprogres", { texte }).catch(() => {}); }
       else enAttente = setTimeout(() => { dernierEnvoi = Date.now(); post("mjprogres", { texte }).catch(() => {}); }, 350); } : null;
+    if (m.jeu === "lon") { $("#mj-nom").textContent = t.emoji + " " + t.titre; LON.demarrer(session.id, corps => post("lon", corps).catch(() => {}), bip); return; }
     MiniJeux.demarrer(m.jeu, m.graine, m.debut - decalage, m.duree, fin, bip, progres);
   }
 }
