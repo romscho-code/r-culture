@@ -74,8 +74,6 @@ verifier("3 − 8 : « −5 » (vrai signe moins)", nq("maths", "Combien font 3 
 verifier("3 − 8 : « 5 » (signe oublié)", nq("maths", "Combien font 3 − 8", "5"), 0);
 verifier("Pythagore : « pythagore »", nq("maths", "Quel théorème relie", "pythagore"), 1);
 verifier("Pythagore : « pytagore » (1 faute)", nq("maths", "Quel théorème relie", "pytagore"), 0.5);
-verifier("Mot court « San » exact", nq("anime", "Dans Princesse Mononoké", "san"), 1);
-verifier("Mot court « Sam » ≠ San", nq("anime", "Dans Princesse Mononoké", "sam"), 0);
 verifier("Baleine bleue : « baleine bleu » (1 faute)", nq("sciences", "Quel est le plus grand mammifère", "baleine bleu"), 0.5);
 verifier("Capitale du Japon : Tokyo", nq("geographie", "Quelle est la capitale de ce pays", "Tokyo") >= 0 ? 1 : 0, 1);
 verifier("Marathon : 42,195", nq("sport", "Quelle est la distance d'un marathon", "42,195"), 1);

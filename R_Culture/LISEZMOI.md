@@ -212,3 +212,7 @@ Dans le salon, le bouton **« Copier le lien d'invitation »** donne une adresse
 ## Version 8c
 - **League of Noobs plus fluide** : ton déplacement est calculé tout de suite chez toi (le serveur ne fait que corriger), les balles sont lissées, vitesse portée à 290 (proche de LoL).
 - **Fuis la lave** (Mini-jeux) : tape la flèche affichée (↑ ↓ ← → ou W A S D) le plus vite possible. Chaque bonne flèche te fait remonter ; trop lent, ton personnage descend vers la lave, de plus en plus vite avec le temps. Mauvaise touche = tu redescends. On voit tous les autres joueurs en direct. Classement selon le temps tenu.
+
+## Version 8d
+- Catégories **« Anime et manga »** et **« Cri » (animaux)** supprimées.
+- **Course de karts** (Mini-jeux) : circuit en vue de dessus, 3 tours. ↑/W accélérer, ↓/S freiner, ←/→ (ou A/D) tourner, Espace (ou clic) poser une banane. Les cases « ? » donnent 2 bananes ; une banane assomme 1,3 s celui qui roule dessus (le poseur aussi, après 0,7 s). Sortir de la piste ralentit. Classement au temps (les non-arrivés après 15 s sont classés à la distance parcourue).

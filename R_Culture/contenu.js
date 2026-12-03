@@ -27,11 +27,10 @@ const CATALOGUE = [
     ]
   },
   {
-    id: "animaux", nom: "Animaux", desc: "Photos, cris et culture animale.",
+    id: "animaux", nom: "Animaux", desc: "Photos et culture animale.",
     sous: [
       { id: "image", nom: "Image : animaux connus", n: CONNUS.length, defaut: true, desc: "Reconnais l'animal en photo" },
       { id: "image-rares", nom: "Image : animaux rares", n: RARES.length, defaut: false, desc: "Okapi, axolotl, binturong, kakapo…" },
-      { id: "cri", nom: "Cri", n: AVEC_CRI.length, defaut: true, desc: "Reconnais l'animal à son cri (connus et rares mélangés)" },
       { id: "questions", nom: "Questions", n: null, defaut: true, desc: "Classe, régime, petit, cri, autre nom, culture générale" }
     ]
   },
@@ -220,8 +219,6 @@ function sourcesDe(cat, sousIds) {
     const sources = [];
     if (sousIds.includes("image")) sources.push([CONNUS.map(a => elementNomAnimal(a, "image:" + a.id, "Animaux · image", "Quel est cet animal ?", imageAnimal(a)))]);
     if (sousIds.includes("image-rares")) sources.push([RARES.map(a => elementNomAnimal(a, "image:" + a.id, "Animaux rares · image", "Quel est cet animal ?", imageAnimal(a)))]);
-    if (sousIds.includes("cri")) sources.push([AVEC_CRI.map(a => elementNomAnimal(a, "cri:" + a.id, "Animaux · cri", "Quel animal fait ce cri ?",
-      { genre: "audio", source: "cri", animal: a.id }, { bonusSecondes: 5 }))]);
     if (sousIds.includes("questions")) sources.push(Object.values(QUESTIONS_GROUPES).filter(l => l.length));
     return sources;
   }
@@ -620,7 +617,6 @@ async function prechauffer() {
   await Promise.all([ouvrier(), ouvrier(), ouvrier()]);
   for (const a of ANIMAUX) {
     try { await urlsImageAnimal(a, false); } catch {}
-    if (a.son && !fichierLocal("cris", a.id, [".mp3", ".ogg", ".wav", ".m4a"]) && !liensCris[a.id]) { try { await urlsCri(a, false); } catch {} }
   }
 }
 

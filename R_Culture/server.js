@@ -240,7 +240,9 @@ function cloreListe(s, el) {
 const sec = n => (n / 1000).toFixed(2).replace(".", ",");
 const LON = require("./lonserveur");
 const FL = require("./flserveur");
+const KT = require("./kartserveur");
 const MJ = {
+  kt: { duree: KT.DUREE_MAX + 5, mieux: "bas", unite: n => n >= 120000 ? "pas arrivé" : `${(n / 1000).toFixed(1).replace(".", ",")} s`, max: 400000, min: 1000, solo: [40000, 90000] },
   fl: { duree: FL.DUREE_MAX, mieux: "haut", unite: n => `${(n / 1000).toFixed(1).replace(".", ",")} s`, max: 130000, solo: [60000, 0] },
   lon: { duree: LON.DUREE_MAX, mieux: "haut", unite: n => String(n), max: 1, solo: [1, 0] },
   taupes: { duree: 30, mieux: "haut", unite: n => `${n} taupe${n > 1 ? "s" : ""}`, max: 120, solo: [25, 0] },
@@ -280,6 +282,7 @@ function lancerMiniJeu(s) {
   s.minuteur = setTimeout(() => cloreMiniJeu(s), 4000 + d + 6000);
   if (el.minijeu === "lon") demarrerLon(s, el);
   if (el.minijeu === "fl") demarrerFl(s, el);
+  if (el.minijeu === "kt") demarrerKt(s, el);
   diffuser(s);
 }
 
@@ -321,6 +324,33 @@ function demarrerFl(s, el) {
     envoyer(s, "fl", FL.instantane(g));
     if (change) diffuser(s);
     if (g.fini && !fin) { fin = true; setTimeout(() => { clearInterval(s.flTimer); s.fl = null; for (const j of participants(s)) if (!s.rapports.has(j.id)) s.rapports.set(j.id, 1); verifierTousRapports(s); }, 2500); }
+  }, 40);
+}
+
+// ---------- Course de karts ----------
+function demarrerKt(s, el) {
+  clearInterval(s.ktTimer);
+  s.kt = KT.creer(participants(s).map(j => ({ id: j.id, nom: j.nom })), el.graine, s.debutMJ);
+  let prec = Date.now(), fin = false;
+  s.ktTimer = setInterval(() => {
+    const g = s.kt;
+    if (!g || s.etat !== "minijeu" || salles.get(s.code) !== s) return clearInterval(s.ktTimer);
+    const now = Date.now(), dt = (now - prec) / 1000; prec = now;
+    KT.maj(g, dt);
+    const arrives = g.ev.some(e => e[0] === "fin");
+    if (arrives) for (const p of g.pl) if (p.fini && !s.rapports.has(p.id)) s.rapports.set(p.id, Math.max(1000, Math.round(p.tFini * 1000)));
+    envoyer(s, "kt", KT.instantane(g));
+    if (arrives) diffuser(s);
+    if (g.fini && !fin) {
+      fin = true;
+      setTimeout(() => {
+        clearInterval(s.ktTimer);
+        const sc = KT.scores(g); for (const [id, v] of sc) s.rapports.set(id, v);
+        s.kt = null;
+        for (const j of participants(s)) if (!s.rapports.has(j.id)) s.rapports.set(j.id, 400000);
+        verifierTousRapports(s);
+      }, 2500);
+    }
   }, 40);
 }
 
@@ -605,6 +635,11 @@ async function api(req, res, url) {
 
   if (route === "/api/fl") {
     if (s.etat === "minijeu" && s.fl) FL.entree(s.fl, j.id, { t: String(corps.t), n: corps.n });
+    return json(res, 200, { ok: true });
+  }
+
+  if (route === "/api/kt") {
+    if (s.etat === "minijeu" && s.kt) KT.entree(s.kt, j.id, { t: String(corps.t), u: corps.u, d: corps.d, l: corps.l, r: corps.r });
     return json(res, 200, { ok: true });
   }
 

@@ -165,9 +165,8 @@ const CATEGORIES = [
     }))
   },
   {
-    id: "films", nom: "Films et séries", desc: "Questions sur les anime, séries, films et dessins animés.",
+    id: "films", nom: "Films et séries", desc: "Questions sur les séries, films et dessins animés.",
     sous: [
-      { id: "anime", nom: "Anime et manga", desc: "Naruto, One Piece, Ghibli…", defaut: true, n: BANQUES.anime.length, fabrique: () => [elementsQuestions("anime", "Films · Anime", BANQUES.anime)] },
       { id: "serie", nom: "Séries", desc: "Netflix, séries cultes, séries françaises", defaut: true, n: BANQUES.serie.length, fabrique: () => [elementsQuestions("serie", "Films · Séries", BANQUES.serie)] },
       { id: "film", nom: "Films", desc: "Cinéma français et américain", defaut: true, n: BANQUES.film.length, fabrique: () => [elementsQuestions("film", "Films · Cinéma", BANQUES.film)] },
       { id: "dessin", nom: "Dessins animés", desc: "Disney, Pixar, BD animées, cartoons", defaut: true, n: BANQUES.dessin.length, fabrique: () => [elementsQuestions("dessin", "Films · Dessin animé", BANQUES.dessin)] }
@@ -213,6 +212,7 @@ function anagrammes() {
 // Chaque manche « mini-jeu » : explication, tout le monde clique « OK », puis le jeu se lance. Classement → points selon le nombre de joueurs.
 const MINIJEUX = {
   frappe: { nom: "Frappe rapide", type: "Mini-jeux · Frappe rapide", detail: "Frappe rapide : le plus de mots recopiés en 45 secondes", desc: "Recopie le plus de mots possible en 45 s." },
+  kt: { nom: "Course de karts", type: "Mini-jeux · Course de karts", detail: "Course de karts : le premier à finir 3 tours gagne", desc: "Course 2D en vue de dessus, avec des bananes à poser pour assommer les adversaires." },
   fl: { nom: "Fuis la lave", type: "Mini-jeux · Fuis la lave", detail: "Fuis la lave : le dernier à tomber dans la lave gagne", desc: "Tape vite les flèches affichées, sinon ton personnage descend vers la lave (de plus en plus vite)." },
   lon: { nom: "League of Noobs", type: "Mini-jeux · League of Noobs", detail: "League of Noobs : le dernier survivant de l'arène gagne (2 pts, 1 pt, 0,5 pt)", desc: "Arène en vue de dessus : tire, pose des pièges, survis à la zone de poison. Dernier debout = 2 pts (à plusieurs !)." },
   asteroides: { nom: "Survie astéroïdes", type: "Mini-jeux · Survie astéroïdes", detail: "Survie astéroïdes : le vaisseau qui tient le plus longtemps gagne", desc: "Esquive les astéroïdes le plus longtemps possible." },
@@ -262,7 +262,7 @@ CATEGORIES.push({
 });
 CATEGORIES.push({
   id: "minijeux", nom: "Mini-jeux", desc: "Parties rapides à jouer ensemble : le classement donne les points (solo ou à plusieurs).",
-  sous: ["frappe", "asteroides", "fl", "lon", "duel"].map(k => [k, MINIJEUX[k]]).map(([id, m]) => ({ id, nom: m.nom, desc: m.desc, defaut: id !== "lon", n: 12, fabrique: () => [elementsMiniJeu(id)] }))
+  sous: ["frappe", "asteroides", "fl", "kt", "lon", "duel"].map(k => [k, MINIJEUX[k]]).map(([id, m]) => ({ id, nom: m.nom, desc: m.desc, defaut: id !== "lon", n: 12, fabrique: () => [elementsMiniJeu(id)] }))
 });
 
 CATEGORIES.push({
