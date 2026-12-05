@@ -14,7 +14,7 @@ const MiniJeux = (() => {
   const MOTS = ("maison jardin soleil voiture chemin fenêtre lumière montagne rivière orange banane fromage chocolat bateau avion train vélo école livre cahier stylo crayon table chaise lampe miroir tapis porte escalier cuisine salon chambre garage voisin ami famille enfant parent village ville pays océan plage sable vague nuage orage neige hiver printemps été automne forêt arbre feuille fleur oiseau cheval chien chat souris lapin renard loup ours poisson tortue serpent étoile lune planète fusée robot ordinateur clavier écran musique guitare piano tambour chanson danse théâtre cinéma voyage valise billet musée château pirate trésor dragon chevalier magicien sorcière aventure mystère courage vitesse énergie silence couleur rouge bleu vert jaune violet blanc noir gris rapide lent grand petit joyeux calme fort léger lourd chaud froid doux sucré salé pomme poire fraise cerise citron melon tomate carotte salade soupe gâteau bonbon pain beurre lait café thé jus eau glace feu terre air vent pluie arc-en-ciel horloge minute seconde matin midi soir nuit semaine mois année demain hier toujours jamais parfois souvent ensemble équipe victoire défi record partie joueur manette niveau score bonus").split(" ");
 
   const s2 = v => (v / 1000).toFixed(2).replace(".", ",");
-  const libelle = (jeu, v) => jeu === "corde" ? `${v} coups` : jeu === "taupes" ? `${v} taupe${v > 1 ? "s" : ""}` : jeu === "simon" ? `niveau ${v}` : jeu === "calcul" ? `${s2(v)} s` : jeu === "pile" ? `écart total ${s2(v)} s` : ["cible", "chaine", "couleur"].includes(jeu) ? `${s2(v)} s` : jeu === "frappe" ? `${v} mot${v > 1 ? "s" : ""}` : jeu === "asteroides" ? `${(v / 1000).toFixed(1).replace(".", ",")} s de survie` : `${(v / 1000).toFixed(2).replace(".", ",")} s au total`;
+  const libelle = (jeu, v) => jeu === "corde" ? `${v} coups` : jeu === "taupes" ? `${v} taupe${v > 1 ? "s" : ""}` : jeu === "simon" ? `niveau ${v}` : ["calcul", "paires"].includes(jeu) ? `${s2(v)} s` : jeu === "pile" ? `écart total ${s2(v)} s` : ["cible", "chaine", "couleur"].includes(jeu) ? `${s2(v)} s` : jeu === "frappe" ? `${v} mot${v > 1 ? "s" : ""}` : jeu === "asteroides" ? `${(v / 1000).toFixed(1).replace(".", ",")} s de survie` : `${(v / 1000).toFixed(2).replace(".", ",")} s au total`;
 
   function arreter() { if (actif) { actif.arreter(); actif = null; } }
 
@@ -30,7 +30,7 @@ const MiniJeux = (() => {
     const arreterTout = () => { mort = true; cancelAnimationFrame(raf); clearInterval(iv); clearTimeout(fin); nettoyages.forEach(f => f()); deco.classList.add("cache"); };
     actif = { arreter: () => { arreterTout(); } };
 
-    const jeux = { corde, frappe, asteroides, duel, cible, chaine, pile, couleur, taupes, simon, calcul };
+    const jeux = { corde, frappe, asteroides, duel, cible, chaine, pile, couleur, taupes, simon, calcul, paires };
     deco.classList.remove("cache");
     let dernier = null;
     iv = setInterval(() => {
@@ -371,6 +371,35 @@ const MiniJeux = (() => {
     };
     montre();
     c.minuteur(() => { if (c.vivant()) c.terminer(performance.now() - t0 + erreurs * 2000 + (N - n) * 8000); });
+  }
+
+  // ---------- paires (memory) : 6 paires, erreur = +1 s ----------
+  function paires(c) {
+    const r = c.rng, EM = ["🐶", "🍕", "🚀", "🎸", "🌵", "🍩", "⚽", "🐙", "🎲", "🍀", "🦊", "🍒", "🔔", "🌙"];
+    const choix = EM.map(e => [r(), e]).sort((a, b) => a[0] - b[0]).slice(0, 6).map(x => x[1]);
+    const cartes = choix.concat(choix).map(e => [r(), e]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+    const zone = el("div", "mj-paires"); c.scene.append(zone);
+    let ouvertes = [], trouvees = 0, erreurs = 0, bloque = false; const t0 = performance.now();
+    const info = () => { c.info.textContent = `${trouvees} / 6 paires · ${erreurs} erreur${erreurs > 1 ? "s" : ""}`; };
+    const boutons = cartes.map((e, i) => {
+      const b = document.createElement("button"); b.type = "button"; b.className = "mj-carte"; b.textContent = "?";
+      b.onclick = () => {
+        if (bloque || b.classList.contains("ouverte") || !c.vivant()) return;
+        b.classList.add("ouverte"); b.textContent = e; ouvertes.push(i); c.bip && c.bip([[500, 0.03]], "triangle", 0.04);
+        if (ouvertes.length < 2) return;
+        const [x, y] = ouvertes; ouvertes = [];
+        if (cartes[x] === cartes[y]) {
+          boutons[x].classList.add("trouvee"); boutons[y].classList.add("trouvee"); trouvees++; c.bip && c.bip([[760, 0.06]], "triangle", 0.06); info();
+          if (trouvees >= 6) c.terminer(performance.now() - t0 + erreurs * 1000);
+        } else {
+          erreurs++; bloque = true; info(); c.bip && c.bip([[160, 0.12]], "sawtooth", 0.06);
+          setTimeout(() => { for (const k of [x, y]) { boutons[k].classList.remove("ouverte"); boutons[k].textContent = "?"; } bloque = false; }, 650);
+        }
+      };
+      zone.append(b); return b;
+    });
+    info();
+    c.minuteur(() => { if (c.vivant()) c.terminer(performance.now() - t0 + erreurs * 1000 + (6 - trouvees) * 8000); });
   }
 
   return { demarrer, arreter, libelle };

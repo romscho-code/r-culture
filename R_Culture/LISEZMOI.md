@@ -223,3 +223,10 @@ Dans le salon, le bouton **« Copier le lien d'invitation »** donne une adresse
 - **Mini-jeux aléatoires** : chaque mini-jeu (Simon, taupes, etc.) a maintenant une suite différente à chaque partie.
 - **Pierre-feuille-ciseaux** (Mini-jeux et Duels) : 5 manches, choix simultanés (clic ou touches 1/2/3), 1 point par adversaire battu.
 - **Estimation** (nouvelle catégorie, ~100 questions) : tailles, poids, quantités, vitesses… On répond par un nombre ; écart ≤3 % = 1 pt, ≤10 % = 0,75, ≤25 % = 0,5, ≤50 % = 0,25. Unités acceptées : « 1,5 km », « 6 tonnes », « 2 millions »…
+
+## Version 8f
+- **Course de karts supprimée.**
+- **Paires** (Mini-jeux et Duels) : memory de 12 cartes (6 paires d'émojis), même jeu pour tous ; le plus rapide gagne, chaque erreur = +1 s.
+
+## Version 8g
+- **Pierre-feuille-ciseaux supprimé**, remplacé par le **Morpion** (Mini-jeux et Duels) : 3 parties, chacune contre un autre joueur (robot si nombre impair ou en solo), 6 s par coup, victoire = 2 pts, nul = 1 pt.

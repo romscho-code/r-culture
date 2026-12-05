@@ -355,3 +355,17 @@ body.fx-miroir #vue-jeu{transform:rotate(180deg)}
 .pfc-j.moi { box-shadow: 0 0 0 2px #818cf8; }
 .pfc-j .gros { font-size: 2.6rem; }
 .pfc-score { color: #cbd5e1; font-size: .95rem; text-align: center; }
+
+/* Paires */
+.mj-paires { display: grid; grid-template-columns: repeat(4, 110px); gap: 12px; justify-content: center; padding: 24px; }
+.mj-carte { height: 110px; font-size: 3rem; border: 3px solid #475569; border-radius: 14px; background: #1e293b; color: #94a3b8; cursor: pointer; }
+.mj-carte:hover:not(.ouverte) { border-color: #818cf8; }
+.mj-carte.ouverte { background: #f8fafc; color: #000; border-color: #818cf8; }
+.mj-carte.trouvee { background: #14532d; border-color: #22c55e; }
+
+/* Morpion */
+.mor-grille { display: grid; grid-template-columns: repeat(3, 110px); gap: 8px; }
+.mor-case { height: 110px; font-size: 3rem; border: 3px solid #475569; border-radius: 12px; background: #1e293b; cursor: pointer; }
+.mor-case:hover:not(:disabled) { border-color: #818cf8; }
+.mor-case:disabled { cursor: default; }
+.mor-case:disabled { opacity: 1; }

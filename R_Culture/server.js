@@ -154,7 +154,7 @@ function diffuser(s) {
   for (const c of s.clients) c.write(data);
 }
 
-// événement SSE nommé (images des mini-jeux temps réel : lave, karts, pierre-feuille-ciseaux)
+// événement SSE nommé (images des mini-jeux temps réel : lave, morpion)
 function envoyer(s, nom, e) {
   const data = "event: " + nom + "\ndata: " + JSON.stringify(e) + "\n\n";
   for (const c of s.clients) c.write(data);
@@ -246,11 +246,10 @@ function cloreListe(s, el) {
 // ---------- mini-jeux ----------
 const sec = n => (n / 1000).toFixed(2).replace(".", ",");
 const FL = require("./flserveur");
-const KT = require("./kartserveur");
-const PFC = require("./pfcserveur");
+const MOR = require("./morpionserveur");
 const MJ = {
-  pfc: { duree: PFC.DUREE_MAX, mieux: "haut", unite: n => `${n - 1} victoire${n - 1 > 1 ? "s" : ""}`, max: 100, solo: [6, 0] },
-  kt: { duree: KT.DUREE_MAX + 5, mieux: "bas", unite: n => n >= 120000 ? "pas arrivé" : `${(n / 1000).toFixed(1).replace(".", ",")} s`, max: 400000, min: 1000, solo: [40000, 90000] },
+  paires: { duree: 70, mieux: "bas", unite: n => `${sec(n)} s`, max: 120000, min: 4000, solo: [20000, 50000] },
+  morpion: { duree: MOR.DUREE_MAX, mieux: "haut", unite: n => `${n - 1} pt${n - 1 > 1 ? "s" : ""}`, max: 100, solo: [4, 0] },
   fl: { duree: FL.DUREE_MAX, mieux: "haut", unite: n => `${(n / 1000).toFixed(1).replace(".", ",")} s`, max: 130000, solo: [60000, 0] },
   taupes: { duree: 30, mieux: "haut", unite: n => `${n} taupe${n > 1 ? "s" : ""}`, max: 120, solo: [25, 0] },
   simon: { duree: 60, mieux: "haut", unite: n => `niveau ${n}`, max: 40, solo: [9, 0] },
@@ -287,8 +286,7 @@ function lancerMiniJeu(s) {
   s.finManche = s.debutMJ + d;
   s.minuteur = setTimeout(() => cloreMiniJeu(s), 4000 + d + 6000);
   if (el.minijeu === "fl") demarrerFl(s, el);
-  if (el.minijeu === "kt") demarrerKt(s, el);
-  if (el.minijeu === "pfc") demarrerPfc(s);
+  if (el.minijeu === "morpion") demarrerMorpion(s);
   diffuser(s);
 }
 
@@ -310,52 +308,25 @@ function demarrerFl(s, el) {
   }, 40);
 }
 
-// ---------- Pierre-feuille-ciseaux ----------
-function demarrerPfc(s) {
-  clearInterval(s.pfcTimer);
-  s.pfc = PFC.creer(participants(s).map(j => ({ id: j.id, nom: j.nom })), s.debutMJ);
+// ---------- Morpion ----------
+function demarrerMorpion(s) {
+  clearInterval(s.morTimer);
+  s.mor = MOR.creer(participants(s).map(j => ({ id: j.id, nom: j.nom })), s.debutMJ);
   let fin = false;
-  s.pfcTimer = setInterval(() => {
-    const g = s.pfc;
-    if (!g || s.etat !== "minijeu" || salles.get(s.code) !== s) return clearInterval(s.pfcTimer);
-    envoyer(s, "pfc", PFC.instantane(g));
+  s.morTimer = setInterval(() => {
+    const g = s.mor;
+    if (!g || s.etat !== "minijeu" || salles.get(s.code) !== s) return clearInterval(s.morTimer);
+    envoyer(s, "morpion", MOR.instantane(g));
     if (g.fini && !fin) {
       fin = true;
       setTimeout(() => {
-        clearInterval(s.pfcTimer);
-        for (const [id, v] of PFC.scores(g)) s.rapports.set(id, v);
-        s.pfc = null;
+        clearInterval(s.morTimer);
+        for (const [id, v] of MOR.scores(g)) s.rapports.set(id, v);
+        s.mor = null;
         verifierTousRapports(s);
-      }, 1500);
+      }, 1200);
     }
   }, 150);
-}
-
-// ---------- Course de karts ----------
-function demarrerKt(s, el) {
-  clearInterval(s.ktTimer);
-  s.kt = KT.creer(participants(s).map(j => ({ id: j.id, nom: j.nom })), el.graine, s.debutMJ);
-  let prec = Date.now(), fin = false;
-  s.ktTimer = setInterval(() => {
-    const g = s.kt;
-    if (!g || s.etat !== "minijeu" || salles.get(s.code) !== s) return clearInterval(s.ktTimer);
-    const now = Date.now(), dt = (now - prec) / 1000; prec = now;
-    KT.maj(g, dt);
-    const arrives = g.ev.some(e => e[0] === "fin");
-    if (arrives) for (const p of g.pl) if (p.fini && !s.rapports.has(p.id)) s.rapports.set(p.id, Math.max(1000, Math.round(p.tFini * 1000)));
-    envoyer(s, "kt", KT.instantane(g));
-    if (arrives) diffuser(s);
-    if (g.fini && !fin) {
-      fin = true;
-      setTimeout(() => {
-        clearInterval(s.ktTimer);
-        const sc = KT.scores(g); for (const [id, v] of sc) s.rapports.set(id, v);
-        s.kt = null;
-        for (const j of participants(s)) if (!s.rapports.has(j.id)) s.rapports.set(j.id, 400000);
-        verifierTousRapports(s);
-      }, 2500);
-    }
-  }, 40);
 }
 
 function cloreMiniJeu(s) {
@@ -616,13 +587,8 @@ async function api(req, res, url) {
     return json(res, 200, { ok: true });
   }
 
-  if (route === "/api/pfc") {
-    if (s.etat === "minijeu" && s.pfc) PFC.entree(s.pfc, j.id, String(corps.c));
-    return json(res, 200, { ok: true });
-  }
-
-  if (route === "/api/kt") {
-    if (s.etat === "minijeu" && s.kt) KT.entree(s.kt, j.id, { t: String(corps.t), u: corps.u, d: corps.d, l: corps.l, r: corps.r });
+  if (route === "/api/morpion") {
+    if (s.etat === "minijeu" && s.mor) MOR.entree(s.mor, j.id, Number(corps.i));
     return json(res, 200, { ok: true });
   }
 

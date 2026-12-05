@@ -224,8 +224,8 @@ function anagrammes() {
 // Chaque manche « mini-jeu » : explication, tout le monde clique « OK », puis le jeu se lance. Classement → points selon le nombre de joueurs.
 const MINIJEUX = {
   frappe: { nom: "Frappe rapide", type: "Mini-jeux · Frappe rapide", detail: "Frappe rapide : le plus de mots recopiés en 45 secondes", desc: "Recopie le plus de mots possible en 45 s." },
-  pfc: { nom: "Pierre-feuille-ciseaux", type: "Mini-jeux · Pierre-feuille-ciseaux", detail: "Pierre-feuille-ciseaux : 5 manches contre tous les joueurs", desc: "5 manches : choisis pierre, feuille ou ciseaux, chaque victoire contre un autre joueur = 1 point." },
-  kt: { nom: "Course de karts", type: "Mini-jeux · Course de karts", detail: "Course de karts : le premier à finir 3 tours gagne", desc: "Course 2D en vue de dessus, avec des bananes à poser pour assommer les adversaires." },
+  morpion: { nom: "Morpion", type: "Mini-jeux · Morpion", detail: "Morpion : 3 parties, victoire = 2 pts, nul = 1 pt", desc: "3 parties de morpion contre d'autres joueurs (ou un robot si on est en nombre impair)." },
+  paires: { nom: "Paires", type: "Mini-jeux · Paires", detail: "Paires : retrouver les 6 paires de cartes le plus vite possible", desc: "Memory : retrouve les 6 paires de cartes le plus vite possible (erreur = +1 s)." },
   fl: { nom: "Fuis la lave", type: "Mini-jeux · Fuis la lave", detail: "Fuis la lave : le dernier à tomber dans la lave gagne", desc: "Tape vite les flèches affichées, sinon ton personnage descend vers la lave (de plus en plus vite)." },
   asteroides: { nom: "Survie astéroïdes", type: "Mini-jeux · Survie astéroïdes", detail: "Survie astéroïdes : le vaisseau qui tient le plus longtemps gagne", desc: "Esquive les astéroïdes le plus longtemps possible." },
   duel: { nom: "Duel western", type: "Mini-jeux · Duel western", detail: "Duel western : le tireur le plus rapide gagne", desc: "Tire au signal : 5 duels, le plus rapide gagne." }
@@ -284,7 +284,7 @@ CATEGORIES.push({
 });
 CATEGORIES.push({
   id: "minijeux", nom: "Mini-jeux", desc: "Parties rapides à jouer ensemble : le classement donne les points (solo ou à plusieurs).",
-  sous: ["frappe", "asteroides", "fl", "kt", "pfc", "duel"].map(k => [k, MINIJEUX[k]]).map(([id, m]) => ({ id, nom: m.nom, desc: m.desc, defaut: true, n: 12, fabrique: () => [elementsMiniJeu(id)] }))
+  sous: ["frappe", "asteroides", "fl", "paires", "morpion", "duel"].map(k => [k, MINIJEUX[k]]).map(([id, m]) => ({ id, nom: m.nom, desc: m.desc, defaut: true, n: 12, fabrique: () => [elementsMiniJeu(id)] }))
 });
 
 CATEGORIES.push({
@@ -294,7 +294,8 @@ CATEGORIES.push({
 
 // ---------- duels : 2 joueurs s'affrontent, le gagnant vole 1 point au perdant ----------
 const DUELS = {
-  pfc: { nom: "Duel pierre-feuille-ciseaux", type: "Duels · Pierre-feuille-ciseaux", detail: "Duel pierre-feuille-ciseaux : 5 manches", desc: "5 manches de pierre-feuille-ciseaux face à face." },
+  paires: { nom: "Duel de paires", type: "Duels · Paires", detail: "Duel de paires : le plus rapide à retrouver les paires", desc: "Même jeu de cartes pour les deux, le plus rapide l'emporte." },
+  morpion: { nom: "Duel de morpion", type: "Duels · Morpion", detail: "Duel de morpion : 3 parties face à face", desc: "3 parties de morpion face à face." },
   duel: { nom: "Duel éclair", type: "Duels · Duel éclair", detail: "Duel éclair : le plus rapide au signal", desc: "Au signal, tire le plus vite : 5 manches." },
   corde: { nom: "Tir à la corde", type: "Duels · Tir à la corde", detail: "Tir à la corde : le plus de coups en 10 secondes", desc: "Martèle Espace (ou clique) le plus de fois possible en 10 s." },
   cible: { nom: "Duel de cibles", type: "Duels · Duel de cibles", detail: "Duel de cibles : le plus rapide sur 5 cibles", desc: "5 cibles à toucher, le plus rapide l'emporte." },
