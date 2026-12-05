@@ -337,3 +337,21 @@ body.fx-miroir #vue-jeu{transform:rotate(180deg)}
 .btn.secondaire{background:#334155}
 
 .lon-canvas{width:100%;max-width:900px;border-radius:12px;display:block;margin:0 auto;cursor:crosshair;background:#0b1020}
+
+/* Pierre-feuille-ciseaux (fond sombre) */
+.pfc-boite { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px; min-height: 420px; color: #f1f5f9; }
+.pfc-titre { font-weight: 700; font-size: 1.2rem; }
+.pfc-chrono { min-height: 1.5em; color: #cbd5e1; }
+.pfc-boutons { display: flex; gap: 16px; }
+.pfc-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 130px; padding: 14px 8px; border: 3px solid #475569; border-radius: 16px; background: #1e293b; color: #f1f5f9; cursor: pointer; font-size: 1rem; }
+.pfc-btn span { font-size: 3rem; line-height: 1; }
+.pfc-btn:hover:not(:disabled) { border-color: #818cf8; transform: translateY(-2px); }
+.pfc-btn:disabled { opacity: .6; cursor: default; }
+.pfc-btn.pris { border-color: #22c55e; opacity: 1; background: #14532d; }
+.pfc-arene { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+.pfc-j { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 110px; padding: 10px; border: 2px solid #334155; border-radius: 12px; background: #1e293b; color: #f1f5f9; }
+.pfc-j.pret { border-color: #22c55e; }
+.pfc-j.gagne { border-color: #f59e0b; background: #422006; }
+.pfc-j.moi { box-shadow: 0 0 0 2px #818cf8; }
+.pfc-j .gros { font-size: 2.6rem; }
+.pfc-score { color: #cbd5e1; font-size: .95rem; text-align: center; }

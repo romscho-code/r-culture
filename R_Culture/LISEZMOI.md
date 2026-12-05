@@ -216,3 +216,10 @@ Dans le salon, le bouton **« Copier le lien d'invitation »** donne une adresse
 ## Version 8d
 - Catégories **« Anime et manga »** et **« Cri » (animaux)** supprimées.
 - **Course de karts** (Mini-jeux) : circuit en vue de dessus, 3 tours. ↑/W accélérer, ↓/S freiner, ←/→ (ou A/D) tourner, Espace (ou clic) poser une banane. Les cases « ? » donnent 2 bananes ; une banane assomme 1,3 s celui qui roule dessus (le poseur aussi, après 0,7 s). Sortir de la piste ralentit. Classement au temps (les non-arrivés après 15 s sont classés à la distance parcourue).
+
+## Version 8e
+- **League of Noobs supprimé.**
+- **Questions qui disparaissent** : une question posée 2 fois (toutes parties confondues) n'est plus jamais reposée (sauf les mini-jeux). Le compteur est dans `historique-questions.json` ; supprime ce fichier pour tout remettre à zéro. Sur Render gratuit, le disque est effacé à chaque redéploiement/redémarrage : le compteur repart alors de zéro. S'il ne reste plus assez de questions, les plus anciennes reviennent.
+- **Mini-jeux aléatoires** : chaque mini-jeu (Simon, taupes, etc.) a maintenant une suite différente à chaque partie.
+- **Pierre-feuille-ciseaux** (Mini-jeux et Duels) : 5 manches, choix simultanés (clic ou touches 1/2/3), 1 point par adversaire battu.
+- **Estimation** (nouvelle catégorie, ~100 questions) : tailles, poids, quantités, vitesses… On répond par un nombre ; écart ≤3 % = 1 pt, ≤10 % = 0,75, ≤25 % = 0,5, ≤50 % = 0,25. Unités acceptées : « 1,5 km », « 6 tonnes », « 2 millions »…

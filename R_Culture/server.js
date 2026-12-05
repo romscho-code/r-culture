@@ -154,6 +154,12 @@ function diffuser(s) {
   for (const c of s.clients) c.write(data);
 }
 
+// événement SSE nommé (images des mini-jeux temps réel : lave, karts, pierre-feuille-ciseaux)
+function envoyer(s, nom, e) {
+  const data = "event: " + nom + "\ndata: " + JSON.stringify(e) + "\n\n";
+  for (const c of s.clients) c.write(data);
+}
+
 function demarrerManche(s) {
   clearTimeout(s.minuteur);
   s.manche++;
@@ -176,6 +182,7 @@ function demarrerManche(s) {
     s.minuteur = setTimeout(() => lancerMiniJeu(s), 120000);   // sécurité : personne ne reste bloqué
     return diffuser(s);
   }
+  contenu.noterApparition(el.cle);          // historique global : après 2 apparitions, la question ne revient plus
   s.etat = "question";
   s.debutQ = Date.now();
   for (const j of s.joueurs.values()) { j.effets = j.attente || []; j.attente = []; }   // les malus reçus s'appliquent à cette question
@@ -238,13 +245,13 @@ function cloreListe(s, el) {
 
 // ---------- mini-jeux ----------
 const sec = n => (n / 1000).toFixed(2).replace(".", ",");
-const LON = require("./lonserveur");
 const FL = require("./flserveur");
 const KT = require("./kartserveur");
+const PFC = require("./pfcserveur");
 const MJ = {
+  pfc: { duree: PFC.DUREE_MAX, mieux: "haut", unite: n => `${n - 1} victoire${n - 1 > 1 ? "s" : ""}`, max: 100, solo: [6, 0] },
   kt: { duree: KT.DUREE_MAX + 5, mieux: "bas", unite: n => n >= 120000 ? "pas arrivé" : `${(n / 1000).toFixed(1).replace(".", ",")} s`, max: 400000, min: 1000, solo: [40000, 90000] },
   fl: { duree: FL.DUREE_MAX, mieux: "haut", unite: n => `${(n / 1000).toFixed(1).replace(".", ",")} s`, max: 130000, solo: [60000, 0] },
-  lon: { duree: LON.DUREE_MAX, mieux: "haut", unite: n => String(n), max: 1, solo: [1, 0] },
   taupes: { duree: 30, mieux: "haut", unite: n => `${n} taupe${n > 1 ? "s" : ""}`, max: 120, solo: [25, 0] },
   simon: { duree: 60, mieux: "haut", unite: n => `niveau ${n}`, max: 40, solo: [9, 0] },
   calcul: { duree: 60, mieux: "bas", unite: n => `${sec(n)} s`, max: 90000, min: 3000, solo: [15000, 45000] },
@@ -266,7 +273,6 @@ function verifierTousPrets(s) {
 }
 function verifierTousRapports(s) {
   const a = participants(s);
-  if (s.etat === "minijeu" && s.paquet[s.manche].minijeu === "lon") { if (!a.length) cloreLon(s); return; }
   if (s.etat === "minijeu" && (!a.length || a.every(j => s.rapports.has(j.id)))) cloreMiniJeu(s);
 }
 function lancerMiniJeu(s) {
@@ -280,35 +286,12 @@ function lancerMiniJeu(s) {
   s.dureeManche = d;
   s.finManche = s.debutMJ + d;
   s.minuteur = setTimeout(() => cloreMiniJeu(s), 4000 + d + 6000);
-  if (el.minijeu === "lon") demarrerLon(s, el);
   if (el.minijeu === "fl") demarrerFl(s, el);
   if (el.minijeu === "kt") demarrerKt(s, el);
+  if (el.minijeu === "pfc") demarrerPfc(s);
   diffuser(s);
 }
 
-// ---------- League of Noobs : simulation temps réel ----------
-function envoyer(s, nom, e) {
-  const data = "event: " + nom + "\ndata: " + JSON.stringify(e) + "\n\n";
-  for (const c of s.clients) c.write(data);
-}
-const envoyerLon = (s, e) => envoyer(s, "lon", e);
-function demarrerLon(s, el) {
-  clearInterval(s.lonTimer);
-  const gens = participants(s).map(j => ({ id: j.id, nom: j.nom }));
-  s.lon = LON.creer(gens, el.graine, s.debutMJ);
-  let prec = Date.now();
-  s.lonTimer = setInterval(() => {
-    const g = s.lon;
-    if (!g || s.etat !== "minijeu" || salles.get(s.code) !== s) return clearInterval(s.lonTimer);
-    const now = Date.now(), dt = (now - prec) / 1000; prec = now;
-    LON.maj(g, dt);
-    for (const p of g.pl) if (!p.vivant) s.rapports.set(p.id, 1);      // éliminés : « ✓ » dans la liste
-    const mort = g.ev.some(e => e[0] === "mort");
-    envoyerLon(s, LON.instantane(g));
-    if (mort) diffuser(s);
-    if (g.fini && now - g.tFin > 3000) { clearInterval(s.lonTimer); cloreLon(s); }
-  }, 40);
-}
 // ---------- Fuis la lave (course aux flèches) ----------
 function demarrerFl(s, el) {
   clearInterval(s.flTimer);
@@ -325,6 +308,27 @@ function demarrerFl(s, el) {
     if (change) diffuser(s);
     if (g.fini && !fin) { fin = true; setTimeout(() => { clearInterval(s.flTimer); s.fl = null; for (const j of participants(s)) if (!s.rapports.has(j.id)) s.rapports.set(j.id, 1); verifierTousRapports(s); }, 2500); }
   }, 40);
+}
+
+// ---------- Pierre-feuille-ciseaux ----------
+function demarrerPfc(s) {
+  clearInterval(s.pfcTimer);
+  s.pfc = PFC.creer(participants(s).map(j => ({ id: j.id, nom: j.nom })), s.debutMJ);
+  let fin = false;
+  s.pfcTimer = setInterval(() => {
+    const g = s.pfc;
+    if (!g || s.etat !== "minijeu" || salles.get(s.code) !== s) return clearInterval(s.pfcTimer);
+    envoyer(s, "pfc", PFC.instantane(g));
+    if (g.fini && !fin) {
+      fin = true;
+      setTimeout(() => {
+        clearInterval(s.pfcTimer);
+        for (const [id, v] of PFC.scores(g)) s.rapports.set(id, v);
+        s.pfc = null;
+        verifierTousRapports(s);
+      }, 1500);
+    }
+  }, 150);
 }
 
 // ---------- Course de karts ----------
@@ -354,29 +358,8 @@ function demarrerKt(s, el) {
   }, 40);
 }
 
-function cloreLon(s) {
-  if (s.etat !== "minijeu") return;
-  clearTimeout(s.minuteur); clearInterval(s.lonTimer);
-  const el = s.paquet[s.manche], g = s.lon;
-  if (g && !g.fini) LON.terminer(g);
-  const POINTS = [2, 1, 0.5];
-  const place = new Map((g ? g.pl : []).map(p => [p.id, p.place || g.pl.length]));
-  const joueurs = [...s.joueurs.values()];
-  const resultats = joueurs.map(j => {
-    const rang = place.get(j.id) || null, jouait = place.has(j.id);
-    const nbJ = g ? g.pl.length : 0;
-    const points = !jouait ? 0 : nbJ === 1 ? (rang === 1 ? 1 : 0) : (POINTS[rang - 1] || 0);
-    return { id: j.id, nom: j.nom, reponse: jouait ? (rang === 1 ? "dernier survivant" : "") : "", points, fautes: null, raison: "mj", rang: jouait ? rang : null,
-      texte: !jouait ? "absent" : nbJ === 1 ? (rang === 1 ? "survivant" : "éliminé") : (rang === 1 ? "1er" : rang + "e") + " sur " + nbJ };
-  });
-  for (const r of resultats) { const j = s.joueurs.get(r.id); j.score += r.points; j.derniersPoints = r.points; }
-  const gagnant = resultats.find(r => r.rang === 1);
-  s.lon = null;
-  finaliserManche(s, el, resultats, gagnant ? "🏆 " + gagnant.nom + " gagne League of Noobs !" : "League of Noobs terminé");
-}
 function cloreMiniJeu(s) {
   if (s.etat !== "minijeu") return;
-  if (s.paquet[s.manche].minijeu === "lon") return cloreLon(s);
   clearTimeout(s.minuteur);
   const el = s.paquet[s.manche], cfg = MJ[el.minijeu];
   const joueurs = [...s.joueurs.values()];
@@ -550,7 +533,7 @@ async function api(req, res, url) {
       return json(res, 400, { erreur: "Impossible de préparer les questions (connexion Internet ?)." });
     }
     // « questions en or » : points doublés (environ 1 question sur 5, jamais les 2 premières)
-    s.paquet = espacer(paquet).map((e, i) => ({ ...e, or: !e.minijeu && !e.fatals && i >= 2 && Math.random() < 0.22 }));
+    s.paquet = espacer(paquet).map((e, i) => ({ ...e, graine: e.minijeu ? Math.floor(Math.random() * 2147483000) + 1 : e.graine, or: !e.minijeu && !e.fatals && i >= 2 && Math.random() < 0.22 }));
     for (const e of paquet) s.dejaVus.add(e.cle);   // ces questions seront évitées dans les parties suivantes
     s.partie++;
     s.manche = -1;
@@ -628,13 +611,13 @@ async function api(req, res, url) {
     return json(res, 200, { ok: true, cartes: j.cartes });
   }
 
-  if (route === "/api/lon") {
-    if (s.etat === "minijeu" && s.lon) LON.entree(s.lon, j.id, { t: String(corps.t), u: corps.u, d: corps.d, l: corps.l, r: corps.r, a: Number(corps.a) });
+  if (route === "/api/fl") {
+    if (s.etat === "minijeu" && s.fl) FL.entree(s.fl, j.id, { t: String(corps.t), n: corps.n });
     return json(res, 200, { ok: true });
   }
 
-  if (route === "/api/fl") {
-    if (s.etat === "minijeu" && s.fl) FL.entree(s.fl, j.id, { t: String(corps.t), n: corps.n });
+  if (route === "/api/pfc") {
+    if (s.etat === "minijeu" && s.pfc) PFC.entree(s.pfc, j.id, String(corps.c));
     return json(res, 200, { ok: true });
   }
 

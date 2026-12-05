@@ -95,6 +95,18 @@ function elementsQuestions(sousId, type, items, extra = {}) {
   }));
 }
 
+// ---------- estimations : un nombre à deviner, plus on est proche plus on gagne de points ----------
+function elementsEstimation(sousId, texte) {
+  return lignes(texte).map((l, i) => {
+    const [q, v, unite, detail] = l.split("|").map(x => x.trim());
+    const cle = `estim:${sousId}:${i}`;
+    return { cle, groupe: cle, type: "Estimation", consigne: `${q} (réponds en ${unite})`, sujet: null,
+      estimation: { valeur: Number(v), unite }, bons: [], autres: [], reponse: `${String(v).replace(".", ",")} ${unite}`,
+      media: null, options: {}, detail, bonusSecondes: 5 };
+  });
+}
+const nbEstim = t => lignes(t).length;
+
 // capitales qui portent (presque) le même nom que leur pays : trop faciles, retirées
 const CAPITALE_MEME_NOM = new Set(["dj", "gt", "kw", "lu", "mc", "pa", "sm", "sg", "sv", "st", "va"]);
 // questions pièges : la réponse tentante (pieges) fait perdre 1 point
@@ -212,9 +224,9 @@ function anagrammes() {
 // Chaque manche « mini-jeu » : explication, tout le monde clique « OK », puis le jeu se lance. Classement → points selon le nombre de joueurs.
 const MINIJEUX = {
   frappe: { nom: "Frappe rapide", type: "Mini-jeux · Frappe rapide", detail: "Frappe rapide : le plus de mots recopiés en 45 secondes", desc: "Recopie le plus de mots possible en 45 s." },
+  pfc: { nom: "Pierre-feuille-ciseaux", type: "Mini-jeux · Pierre-feuille-ciseaux", detail: "Pierre-feuille-ciseaux : 5 manches contre tous les joueurs", desc: "5 manches : choisis pierre, feuille ou ciseaux, chaque victoire contre un autre joueur = 1 point." },
   kt: { nom: "Course de karts", type: "Mini-jeux · Course de karts", detail: "Course de karts : le premier à finir 3 tours gagne", desc: "Course 2D en vue de dessus, avec des bananes à poser pour assommer les adversaires." },
   fl: { nom: "Fuis la lave", type: "Mini-jeux · Fuis la lave", detail: "Fuis la lave : le dernier à tomber dans la lave gagne", desc: "Tape vite les flèches affichées, sinon ton personnage descend vers la lave (de plus en plus vite)." },
-  lon: { nom: "League of Noobs", type: "Mini-jeux · League of Noobs", detail: "League of Noobs : le dernier survivant de l'arène gagne (2 pts, 1 pt, 0,5 pt)", desc: "Arène en vue de dessus : tire, pose des pièges, survis à la zone de poison. Dernier debout = 2 pts (à plusieurs !)." },
   asteroides: { nom: "Survie astéroïdes", type: "Mini-jeux · Survie astéroïdes", detail: "Survie astéroïdes : le vaisseau qui tient le plus longtemps gagne", desc: "Esquive les astéroïdes le plus longtemps possible." },
   duel: { nom: "Duel western", type: "Mini-jeux · Duel western", detail: "Duel western : le tireur le plus rapide gagne", desc: "Tire au signal : 5 duels, le plus rapide gagne." }
 };
@@ -243,6 +255,16 @@ CATEGORIES.push({
     { id: "evidences", nom: "Fausses évidences", desc: "Capitales et faits où la réponse qui vient en premier est fausse", defaut: true, n: BANQUES.evidences.length, fabrique: () => [elementsPieges("evidences", "Pièges · Fausses évidences", BANQUES.evidences)] }
   ]
 });
+const ESTIM = require("./estimation");
+CATEGORIES.push({
+  id: "estimation", nom: "Estimation", desc: "Estime une taille, un poids, une quantité ou une durée : plus ton nombre est proche, plus tu gagnes de points (de 0,25 à 1 pt).",
+  sous: [
+    { id: "tailles", nom: "Tailles et distances", desc: "Hauteur d'un monument, longueur d'un fleuve, distance…", defaut: true, n: nbEstim(ESTIM.TAILLES), fabrique: () => [elementsEstimation("tailles", ESTIM.TAILLES)] },
+    { id: "poids", nom: "Poids et volumes", desc: "Combien pèse un éléphant ? Quel volume pour une piscine ?", defaut: true, n: nbEstim(ESTIM.POIDS), fabrique: () => [elementsEstimation("poids", ESTIM.POIDS)] },
+    { id: "quantites", nom: "Quantités et populations", desc: "Habitants, os, touches, marches…", defaut: true, n: nbEstim(ESTIM.QUANTITES), fabrique: () => [elementsEstimation("quantites", ESTIM.QUANTITES)] },
+    { id: "temps", nom: "Vitesses, températures et durées", desc: "Vitesse de la lumière, âge de la Terre, records…", defaut: true, n: nbEstim(ESTIM.TEMPS), fabrique: () => [elementsEstimation("temps", ESTIM.TEMPS)] }
+  ]
+});
 CATEGORIES.push({
   id: "listes", nom: "Listes à compléter", desc: "Plusieurs réponses à trouver en 60 s : chacune vaut de 0,25 pt (facile) à 0,5 pt (difficile), et une fois trouvée elle n'est plus disponible pour les autres.",
   sous: [
@@ -262,7 +284,7 @@ CATEGORIES.push({
 });
 CATEGORIES.push({
   id: "minijeux", nom: "Mini-jeux", desc: "Parties rapides à jouer ensemble : le classement donne les points (solo ou à plusieurs).",
-  sous: ["frappe", "asteroides", "fl", "kt", "lon", "duel"].map(k => [k, MINIJEUX[k]]).map(([id, m]) => ({ id, nom: m.nom, desc: m.desc, defaut: id !== "lon", n: 12, fabrique: () => [elementsMiniJeu(id)] }))
+  sous: ["frappe", "asteroides", "fl", "kt", "pfc", "duel"].map(k => [k, MINIJEUX[k]]).map(([id, m]) => ({ id, nom: m.nom, desc: m.desc, defaut: true, n: 12, fabrique: () => [elementsMiniJeu(id)] }))
 });
 
 CATEGORIES.push({
@@ -272,6 +294,7 @@ CATEGORIES.push({
 
 // ---------- duels : 2 joueurs s'affrontent, le gagnant vole 1 point au perdant ----------
 const DUELS = {
+  pfc: { nom: "Duel pierre-feuille-ciseaux", type: "Duels · Pierre-feuille-ciseaux", detail: "Duel pierre-feuille-ciseaux : 5 manches", desc: "5 manches de pierre-feuille-ciseaux face à face." },
   duel: { nom: "Duel éclair", type: "Duels · Duel éclair", detail: "Duel éclair : le plus rapide au signal", desc: "Au signal, tire le plus vite : 5 manches." },
   corde: { nom: "Tir à la corde", type: "Duels · Tir à la corde", detail: "Tir à la corde : le plus de coups en 10 secondes", desc: "Martèle Espace (ou clique) le plus de fois possible en 10 s." },
   cible: { nom: "Duel de cibles", type: "Duels · Duel de cibles", detail: "Duel de cibles : le plus rapide sur 5 cibles", desc: "5 cibles à toucher, le plus rapide l'emporte." },

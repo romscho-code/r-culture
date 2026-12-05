@@ -91,7 +91,49 @@ function detailElement(e) {
 }
 
 // Note une réponse pour un élément (une case ou deux cases). Toujours côté serveur.
+// ---- estimation : lecture d'un nombre libre (« 1 500 », « 1,5 km », « 2 millions »…) et barème selon l'écart relatif
+const MULT_MOTS = [[/milliards?|mds?\b/, 1e9], [/millions?|mio\b/, 1e6], [/mille\b|\bk\b/, 1e3]];
+const UNITES_CONV = { // unité -> [famille, facteur vers l'unité de base]
+  mm: ["l", 0.001], cm: ["l", 0.01], m: ["l", 1], km: ["l", 1000],
+  mg: ["p", 1e-6], g: ["p", 0.001], kg: ["p", 1], t: ["p", 1000], tonne: ["p", 1000], tonnes: ["p", 1000],
+  ml: ["v", 0.001], cl: ["v", 0.01], l: ["v", 1], litre: ["v", 1], litres: ["v", 1], "m3": ["v", 1000], "m³": ["v", 1000]
+};
+function lireNombre(txt) {
+  let t = String(txt || "").toLowerCase().replace(/\u00a0|\u202f/g, " ").replace(/−/g, "-");
+  const m = t.match(/-?\d[\d\s.,]*/);
+  if (!m) return null;
+  let num = m[0].trim();
+  const reste = t.slice(t.indexOf(m[0]) + m[0].length);
+  if (/^\d{1,3}( \d{3})+$/.test(num)) num = num.replace(/ /g, "");                // 1 500 000
+  else num = num.replace(/\s/g, "");
+  if (/^\d{1,3}(\.\d{3})+$/.test(num)) num = num.replace(/\./g, "");              // 1.500.000
+  else if (/^\d{1,3}(,\d{3})+$/.test(num)) num = num.replace(/,/g, "");             // 1,500,000
+  else num = num.replace(",", ".");
+  const v = parseFloat(num);
+  return Number.isFinite(v) ? { v, reste: reste.trim() } : null;
+}
+function noterEstimation(e, rep) {
+  const L = lireNombre(Array.isArray(rep) ? rep.join(" ") : rep);
+  if (!L) return { points: 0, fautes: null, raison: "vide" };
+  const { valeur, unite } = e.estimation;
+  let mult = 1, expMult = 1;
+  for (const [re, f] of MULT_MOTS) { if (re.test(unite.toLowerCase())) { expMult = f; break; } }
+  let multDit = null;
+  for (const [re, f] of MULT_MOTS) { if (re.test(L.reste)) { multDit = f; break; } }
+  let v = L.v * (multDit || (expMult > 1 && L.v >= expMult ? 1 : expMult));   // sans précision : unité demandée (ou nombre complet écrit en entier)
+  const attendu = valeur * expMult;
+  // conversion simple d'unité (le joueur écrit « 1,5 km » alors qu'on demande des m)
+  const u1 = (L.reste.match(/^(?:[a-zµ]+|m³)/) || [""])[0], u0 = unite.toLowerCase().split(/\s+/).pop();
+  const a = UNITES_CONV[u1], b = UNITES_CONV[u0.replace(/[^a-z³]/g, "")];
+  if (a && b && a[0] === b[0] && !multDit) v = L.v * a[1] / b[1];
+  const ecart = attendu === 0 ? Math.abs(v) : Math.abs(v - attendu) / Math.abs(attendu);
+  const pc = Math.round(ecart * 100);
+  const points = ecart <= 0.03 ? 1 : ecart <= 0.1 ? 0.75 : ecart <= 0.25 ? 0.5 : ecart <= 0.5 ? 0.25 : 0;
+  const texte = (points === 1 ? "Quasi parfait" : points >= 0.75 ? "Très proche" : points >= 0.5 ? "Pas mal" : points > 0 ? "Dans le coin" : "Trop loin") + ` (écart ${pc > 999 ? ">999" : pc} %)`;
+  return { points, fautes: null, raison: "estimation", texte };
+}
 function noterElement(e, rep) {
+  if (e.estimation) return noterEstimation(e, rep);
   const base = noterBase(e, rep);
   if (e.fatals && e.fatals.length) {
     // piège : la réponse tentante fait perdre 1 point (sauf si la bonne réponse est reconnue au moins aussi bien)
@@ -243,21 +285,22 @@ const auHasard = t => t[crypto.randomInt(t.length)];
 // - les questions déjà posées dans les parties précédentes de la salle (dejaVus) sont évitées tant que possible
 // - un élément dont le média est introuvable est remplacé par un autre
 async function construirePaquet(choixCategories, nombre, dejaVus = new Set()) {
-  const construire = exclure => {
+  const construire = niveau => {             // 2 : évite les questions déjà vues ici et celles retirées ; 1 : seulement les retirées ; 0 : tout
     const cats = [];
     for (const [cat, sous] of Object.entries(choixCategories || {})) {
       const sources = sourcesDe(cat, sous || [])
-        .map(groupes => groupes.map(g => melanger(exclure ? g.filter(e => !dejaVus.has(e.cle)) : g)))
+        .map(groupes => groupes.map(g => melanger(niveau === 2 ? g.filter(e => !dejaVus.has(e.cle) && !retiree(e)) : niveau === 1 ? g.filter(e => !retiree(e)) : g)))
         .filter(s => s.some(g => g.length));
       if (sources.length) cats.push(sources);
     }
     return cats;
   };
   const compter = cats => cats.reduce((n, c) => n + c.reduce((m, s) => m + s.reduce((k, g) => k + g.length, 0), 0), 0);
-  let cats = construire(true);
-  const toutes = construire(false);
+  const toutes = construire(0);
   const voulu0 = nombre > 0 ? nombre : compter(toutes);
-  if (compter(cats) < voulu0) cats = toutes;   // plus assez de questions jamais vues : on repart de tout
+  let cats = construire(2);
+  if (compter(cats) < voulu0) cats = construire(1);   // pas assez de questions neuves : on garde au moins les non-retirées
+  if (compter(cats) < voulu0) cats = toutes;          // et en dernier recours on repart de tout (pour ne jamais bloquer une partie)
 
   const reste = () => cats.some(c => c.some(s => s.some(g => g.length)));
   const tirer = () => {
@@ -305,6 +348,11 @@ function ecrireJson(f, data) {
 }
 const cacheDisque = lireJson("cache-medias.json", { taxons: {}, sons: {}, photos: {}, personnes: {}, descriptions: {} });
 for (const k of ["taxons", "sons", "photos", "personnes", "descriptions"]) cacheDisque[k] = cacheDisque[k] || {};
+// historique GLOBAL : combien de fois chaque question est déjà apparue (toutes parties confondues). À 2 apparitions, elle n'est plus proposée.
+const MAX_APPARITIONS = 2;
+const apparitions = lireJson("historique-questions.json", {});
+const noterApparition = cle => { if (!cle) return; apparitions[cle] = (apparitions[cle] || 0) + 1; ecrireJson("historique-questions.json", apparitions); };
+const retiree = e => !e.minijeu && (apparitions[e.cle] || 0) >= MAX_APPARITIONS;
 const liensCris = lireJson("liens-cris.json", {});       // id -> lien précis du cri (modifiable à la main)
 let choixImages = lireJson("choix-images.json", {});      // id -> numéro de la photo choisie dans la galerie
 
@@ -671,7 +719,7 @@ function validerChoix(choix) {
 const choixParDefaut = () => ({ drapeaux: CATALOGUE[0].sous.filter(s => s.defaut).map(s => s.id) });
 
 module.exports = {
-  catalogue, construirePaquet, octetsMedia, prechargerMedias, prechauffer, validerChoix, choixParDefaut,
+  catalogue, construirePaquet, noterApparition, retiree, octetsMedia, prechargerMedias, prechauffer, validerChoix, choixParDefaut,
   urlsMedia, noterElement, detailElement, texteReponse, erreurs, cleMedia,
   octetsGalerie, changerImage, infoImage, listeGalerie,
   ANIMAUX, QUESTIONS_GROUPES, STRUCTURES, BASES_POOL, ESPECES_POOL, PERSONNES, CATALOGUE, sourcesDe

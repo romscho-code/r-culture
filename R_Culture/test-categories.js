@@ -96,7 +96,7 @@ for (const [nom, , els] of elementsParSous) for (const e of els) {
   nbEl++;
   if (cles.has(e.cle)) { console.log("ERR clé en double :", e.cle); problemes++; }
   cles.set(e.cle, nom);
-  if ((!e.bons.length && !e.minijeu && !e.liste) || !e.consigne) { console.log("ERR question incomplète :", e.cle); problemes++; }
+  if ((!e.bons.length && !e.minijeu && !e.liste && !e.estimation) || !e.consigne) { console.log("ERR question incomplète :", e.cle); problemes++; }
   // chaque réponse acceptée doit valoir 1 point
   const essais = e.structure
     ? [[e.structure.bases[0], e.structure.especes[0]], e.bons[0]]
