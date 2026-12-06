@@ -130,7 +130,7 @@ function noterEstimation(e, rep) {
   const pc = Math.round(ecart * 100);
   const points = ecart <= 0.03 ? 1 : ecart <= 0.1 ? 0.75 : ecart <= 0.25 ? 0.5 : ecart <= 0.5 ? 0.25 : 0;
   const texte = (points === 1 ? "Quasi parfait" : points >= 0.75 ? "Très proche" : points >= 0.5 ? "Pas mal" : points > 0 ? "Dans le coin" : "Trop loin") + ` (écart ${pc > 999 ? ">999" : pc} %)`;
-  return { points, fautes: null, raison: "estimation", texte };
+  return { points, fautes: null, raison: "estimation", texte, ecart };
 }
 function noterElement(e, rep) {
   if (e.estimation) return noterEstimation(e, rep);
@@ -309,18 +309,20 @@ async function construirePaquet(choixCategories, nombre, dejaVus = new Set()) {
     return auHasard(s.filter(g => g.length)).pop();
   };
   const groupes = new Set();
+  // une partie ne propose jamais deux fois le même mini-jeu (même en version duel/équipe) ni deux fois la même question
+  const identite = e => e.minijeu ? "jeu:" + e.minijeu : "q:" + String(e.consigne).trim().toLowerCase() + "|" + String(e.reponse || e.groupe).trim().toLowerCase();
   const voulu = Math.min(voulu0, compter(cats));
   const paquet = [];
   while (paquet.length < voulu && reste()) {
     const lot = [];
     while (lot.length < voulu - paquet.length && reste()) {
       const e = tirer();
-      if (groupes.has(e.groupe)) continue;      // même sujet déjà pris : on passe
-      groupes.add(e.groupe);
+      if (groupes.has(e.groupe) || groupes.has(identite(e))) continue;      // même sujet / même mini-jeu déjà pris : on passe
+      groupes.add(e.groupe); groupes.add(identite(e));
       lot.push(e);
     }
     const ok = await Promise.all(lot.map(e => mediaDisponible(e.media, true)));
-    lot.forEach((e, i) => { if (ok[i]) paquet.push(e); else groupes.delete(e.groupe); });
+    lot.forEach((e, i) => { if (ok[i]) paquet.push(e); else { groupes.delete(e.groupe); groupes.delete(identite(e)); } });
   }
   return melanger(paquet);
 }

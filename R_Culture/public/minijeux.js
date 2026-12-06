@@ -14,7 +14,7 @@ const MiniJeux = (() => {
   const MOTS = ("maison jardin soleil voiture chemin fenêtre lumière montagne rivière orange banane fromage chocolat bateau avion train vélo école livre cahier stylo crayon table chaise lampe miroir tapis porte escalier cuisine salon chambre garage voisin ami famille enfant parent village ville pays océan plage sable vague nuage orage neige hiver printemps été automne forêt arbre feuille fleur oiseau cheval chien chat souris lapin renard loup ours poisson tortue serpent étoile lune planète fusée robot ordinateur clavier écran musique guitare piano tambour chanson danse théâtre cinéma voyage valise billet musée château pirate trésor dragon chevalier magicien sorcière aventure mystère courage vitesse énergie silence couleur rouge bleu vert jaune violet blanc noir gris rapide lent grand petit joyeux calme fort léger lourd chaud froid doux sucré salé pomme poire fraise cerise citron melon tomate carotte salade soupe gâteau bonbon pain beurre lait café thé jus eau glace feu terre air vent pluie arc-en-ciel horloge minute seconde matin midi soir nuit semaine mois année demain hier toujours jamais parfois souvent ensemble équipe victoire défi record partie joueur manette niveau score bonus").split(" ");
 
   const s2 = v => (v / 1000).toFixed(2).replace(".", ",");
-  const libelle = (jeu, v) => jeu === "corde" ? `${v} coups` : jeu === "taupes" ? `${v} taupe${v > 1 ? "s" : ""}` : jeu === "simon" ? `niveau ${v}` : ["calcul", "paires"].includes(jeu) ? `${s2(v)} s` : jeu === "pile" ? `écart total ${s2(v)} s` : ["cible", "chaine", "couleur"].includes(jeu) ? `${s2(v)} s` : jeu === "frappe" ? `${v} mot${v > 1 ? "s" : ""}` : jeu === "asteroides" ? `${(v / 1000).toFixed(1).replace(".", ",")} s de survie` : `${(v / 1000).toFixed(2).replace(".", ",")} s au total`;
+  const libelle = (jeu, v) => jeu === "corde" ? `${v} coups` : jeu === "taupes" ? `${v} taupe${v > 1 ? "s" : ""}` : jeu === "simon" ? `niveau ${v}` : ["calcul", "paires", "suite", "intrus", "anagramme", "ordre", "comparer", "compte", "code"].includes(jeu) ? `${s2(v)} s` : jeu === "pile" ? `écart total ${s2(v)} s` : ["cible", "chaine", "couleur"].includes(jeu) ? `${s2(v)} s` : jeu === "frappe" ? `${v} mot${v > 1 ? "s" : ""}` : jeu === "asteroides" ? `${(v / 1000).toFixed(1).replace(".", ",")} s de survie` : `${(v / 1000).toFixed(2).replace(".", ",")} s au total`;
 
   function arreter() { if (actif) { actif.arreter(); actif = null; } }
 
@@ -30,7 +30,7 @@ const MiniJeux = (() => {
     const arreterTout = () => { mort = true; cancelAnimationFrame(raf); clearInterval(iv); clearTimeout(fin); nettoyages.forEach(f => f()); deco.classList.add("cache"); };
     actif = { arreter: () => { arreterTout(); } };
 
-    const jeux = { corde, frappe, asteroides, duel, cible, chaine, pile, couleur, taupes, simon, calcul, paires };
+    const jeux = { corde, frappe, asteroides, duel, cible, chaine, pile, couleur, taupes, simon, calcul, paires, suite, intrus, anagramme, ordre, comparer, compte, code };
     deco.classList.remove("cache");
     let dernier = null;
     iv = setInterval(() => {
@@ -400,6 +400,205 @@ const MiniJeux = (() => {
     });
     info();
     c.minuteur(() => { if (c.vivant()) c.terminer(performance.now() - t0 + erreurs * 1000 + (6 - trouvees) * 8000); });
+  }
+
+
+  // ======================================================================
+  // Casse-têtes : tous se jouent contre la montre (le plus rapide gagne), chaque erreur ajoute des secondes.
+  // ======================================================================
+  const alea = (r, n) => Math.floor(r() * n);
+  const melangeR = (r, l) => l.map(x => [r(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  function champNombre(zone, c, onValide, consigne) {
+    const q = el("div", "mj-mot mj-moyen", ""); const champ = document.createElement("input"); champ.className = "mj-calc"; champ.autocomplete = "off"; champ.inputMode = "numeric"; champ.placeholder = "?";
+    zone.append(el("div", "mj-msg", consigne), q, champ);
+    champ.onkeydown = ev => { if (ev.key === "Enter") { ev.preventDefault(); if (c.vivant() && champ.value.trim() !== "") onValide(champ.value.trim()); } };
+    return { q, champ, faux() { c.bip && c.bip([[150, 0.15]], "sawtooth", 0.08); champ.value = ""; champ.classList.add("faux"); setTimeout(() => champ.classList.remove("faux"), 300); } };
+  }
+
+  // ---------- suite logique : trouve le nombre suivant ----------
+  function suite(c) {
+    const r = c.rng, N = 6, S = [];
+    const fabs = [
+      () => { const a = 2 + alea(r, 9), d = 2 + alea(r, 7); return Array.from({ length: 5 }, (_, i) => a + d * i); },                       // +d
+      () => { const a = 1 + alea(r, 4), k = 2 + alea(r, 2); return Array.from({ length: 5 }, (_, i) => a * k ** i); },                     // ×k
+      () => { const a = 1 + alea(r, 4); return Array.from({ length: 5 }, (_, i) => (a + i) ** 2); },                                       // carrés
+      () => { let x = 1 + alea(r, 3), y = 1 + alea(r, 4); const l = [x, y]; while (l.length < 5) l.push(l[l.length - 1] + l[l.length - 2]); return l; },   // Fibonacci
+      () => { const a = 20 + alea(r, 40), d1 = 2 + alea(r, 4), d2 = 3 + alea(r, 5); const l = [a]; for (let i = 0; i < 4; i++) l.push(l[i] + (i % 2 ? -d2 : d1 * 2)); return l; },   // +x −y en alternance
+      () => { const a = 1 + alea(r, 5), d = 1 + alea(r, 3); const l = [a]; for (let i = 0; i < 4; i++) l.push(l[i] + d + i); return l; }                     // écart qui grandit
+    ];
+    const ordre = melangeR(r, [0, 1, 2, 3, 4, 5]);
+    for (let i = 0; i < N; i++) { const l = fabs[ordre[i]](); S.push([l.slice(0, 4).join(" , ") + " , ?", l[4]]); }
+    const zone = el("div", "mj-pile"); c.scene.append(zone);
+    let n = 0, erreurs = 0; const t0 = performance.now();
+    const ch = champNombre(zone, c, v => {
+      if (Number(v) === S[n][1]) { c.bip && c.bip([[800, 0.05]], "triangle", 0.06); n++; if (n >= N) return c.terminer(performance.now() - t0 + erreurs * 3000); montre(); }
+      else { erreurs++; ch.faux(); info(); }
+    }, "Quel est le nombre suivant ? (erreur = +3 s)");
+    const info = () => { c.info.textContent = `${n} / ${N} · ${erreurs} erreur${erreurs > 1 ? "s" : ""}`; };
+    const montre = () => { ch.q.textContent = S[n][0]; ch.champ.value = ""; ch.champ.focus(); info(); };
+    montre();
+    c.minuteur(() => { if (c.vivant()) c.terminer(performance.now() - t0 + erreurs * 3000 + (N - n) * 12000); });
+  }
+
+  // ---------- trouve l'intrus : une case est différente ----------
+  function intrus(c) {
+    const r = c.rng, N = 8, PAIRES = [["🙂", "🙃"], ["🍎", "🍅"], ["😀", "😃"], ["🐶", "🐕"], ["⭐", "🌟"], ["🔵", "🟣"], ["🌕", "🌝"], ["🍊", "🏀"], ["😠", "😡"], ["🟥", "🟧"], ["🐱", "🐈"], ["💚", "💙"]];
+    const jeux = melangeR(r, PAIRES).slice(0, N).map(p => ({ p: r() < 0.5 ? p : [p[1], p[0]], taille: 4 + Math.min(4, Math.floor(r() * 3) + 1), pos: 0 }));
+    jeux.forEach(j => { j.pos = alea(r, j.taille * j.taille); });
+    const zone = el("div", "mj-pile"); c.scene.append(zone);
+    const msg = el("div", "mj-msg", "Clique la case différente des autres (erreur = +1,5 s)"); const grille = el("div", "mj-intrus"); zone.append(msg, grille);
+    let n = 0, erreurs = 0; const t0 = performance.now();
+    const montre = () => {
+      const j = jeux[n]; grille.style.gridTemplateColumns = `repeat(${j.taille}, 1fr)`; grille.replaceChildren();
+      for (let i = 0; i < j.taille * j.taille; i++) {
+        const b = document.createElement("button"); b.type = "button"; b.className = "mj-case-i"; b.textContent = i === j.pos ? j.p[1] : j.p[0];
+        b.onclick = () => {
+          if (!c.vivant()) return;
+          if (i === j.pos) { c.bip && c.bip([[800, 0.05]], "triangle", 0.06); n++; if (n >= N) return c.terminer(performance.now() - t0 + erreurs * 1500); montre(); }
+          else { erreurs++; b.classList.add("faux"); c.bip && c.bip([[150, 0.12]], "sawtooth", 0.08); info(); }
+        };
+        grille.append(b);
+      }
+      info();
+    };
+    const info = () => { c.info.textContent = `${n} / ${N} · ${erreurs} erreur${erreurs > 1 ? "s" : ""}`; };
+    montre();
+    c.minuteur(() => { if (c.vivant()) c.terminer(performance.now() - t0 + erreurs * 1500 + (N - n) * 8000); });
+  }
+
+  // ---------- mots mélangés ----------
+  const MOTS_ANA = "maison jardin soleil voiture chemin fenêtre lumière montagne rivière orange banane fromage chocolat bateau avion train école cahier crayon table chaise lampe miroir tapis porte escalier cuisine salon chambre garage village océan plage sable vague nuage orage neige forêt arbre feuille fleur pomme poire raisin citron tomate carotte salade gâteau bonbon cheval lapin poisson oiseau tortue girafe lion tigre singe".split(" ");
+  const nu = t => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  function anagramme(c) {
+    const r = c.rng, N = 5, mots = melangeR(r, MOTS_ANA).filter(m => m.length >= 5 && m.length <= 8).slice(0, N);
+    const brouille = m => { const l = nu(m).split(""); let b; for (let k = 0; k < 20; k++) { b = melangeR(r, l).join(""); if (b !== nu(m)) break; } return b.toUpperCase().split("").join(" "); };
+    const melanges = mots.map(brouille);
+    const zone = el("div", "mj-pile"); c.scene.append(zone);
+    const q = el("div", "mj-mot mj-moyen", ""); const champ = document.createElement("input"); champ.className = "mj-calc"; champ.style.width = "300px"; champ.autocomplete = "off"; champ.placeholder = "le mot";
+    const passer = document.createElement("button"); passer.type = "button"; passer.className = "btn secondaire"; passer.textContent = "Passer (+10 s)";
+    zone.append(el("div", "mj-msg", "Remets les lettres dans l'ordre : trouve le mot ! (erreur = +3 s)"), q, champ, passer);
+    let n = 0, pen = 0; const t0 = performance.now();
+    const info = () => { c.info.textContent = `${n} / ${N} mots`; };
+    const montre = () => { q.textContent = melanges[n]; champ.value = ""; champ.focus(); info(); };
+    const suivant = () => { n++; if (n >= N) return c.terminer(performance.now() - t0 + pen); montre(); };
+    champ.onkeydown = ev => {
+      if (ev.key !== "Enter") return; ev.preventDefault(); if (!c.vivant()) return;
+      if (nu(champ.value.trim()) === nu(mots[n])) { c.bip && c.bip([[800, 0.05]], "triangle", 0.06); suivant(); }
+      else { pen += 3000; c.bip && c.bip([[150, 0.15]], "sawtooth", 0.08); champ.value = ""; champ.classList.add("faux"); setTimeout(() => champ.classList.remove("faux"), 300); }
+    };
+    passer.onclick = () => { if (!c.vivant()) return; pen += 10000; suivant(); };
+    montre();
+    c.minuteur(() => { if (c.vivant()) c.terminer(performance.now() - t0 + pen + (N - n) * 15000); });
+  }
+
+  // ---------- ordre croissant (table de Schulte) ----------
+  function ordre(c) {
+    const r = c.rng, nums = melangeR(r, Array.from({ length: 16 }, (_, i) => i + 1));
+    const zone = el("div", "mj-pile"); c.scene.append(zone);
+    const grille = el("div", "mj-schulte"); zone.append(el("div", "mj-msg", "Clique les nombres dans l'ordre : 1, 2, 3… (erreur = +0,5 s)"), grille);
+    let suiv = 1, erreurs = 0; const t0 = performance.now();
+    const info = () => { c.info.textContent = `prochain : ${Math.min(suiv, 16)} · ${erreurs} erreur${erreurs > 1 ? "s" : ""}`; };
+    for (const v of nums) {
+      const b = document.createElement("button"); b.type = "button"; b.className = "mj-case-n"; b.textContent = v;
+      b.onclick = () => {
+        if (!c.vivant() || b.classList.contains("trouvee")) return;
+        if (v === suiv) { b.classList.add("trouvee"); c.bip && c.bip([[500 + v * 25, 0.04]], "triangle", 0.05); suiv++; info(); if (suiv > 16) c.terminer(performance.now() - t0 + erreurs * 500); }
+        else { erreurs++; b.classList.add("faux"); setTimeout(() => b.classList.remove("faux"), 250); c.bip && c.bip([[150, 0.1]], "sawtooth", 0.07); info(); }
+      };
+      grille.append(b);
+    }
+    info();
+    c.minuteur(() => { if (c.vivant()) c.terminer(performance.now() - t0 + erreurs * 500 + (17 - suiv) * 4000); });
+  }
+
+  // ---------- le plus grand résultat ----------
+  function comparer(c) {
+    const r = c.rng, N = 10, paires = [];
+    const expr = () => { const t = alea(r, 3), a = 3 + alea(r, 12), b = 2 + alea(r, 9);
+      return t === 0 ? [`${a} × ${b}`, a * b] : t === 1 ? [`${a * b} − ${a + b}`, a * b - a - b] : [`${a} + ${b} × ${2 + alea(r, 5)}`, null]; };
+    for (let i = 0; i < N; i++) {
+      let A, B, g = 0;
+      do { A = expr(); B = expr(); for (const E of [A, B]) if (E[1] === null) { const [, a, b, k] = /^(\d+) \+ (\d+) × (\d+)$/.exec(E[0]).map(Number); E[1] = a + b * k; } g++; } while ((A[1] === B[1] || Math.abs(A[1] - B[1]) > 25) && g < 50);
+      paires.push([A, B]);
+    }
+    const zone = el("div", "mj-pile"); c.scene.append(zone);
+    const boites = el("div", "mj-compare"); zone.append(el("div", "mj-msg", "Clique le calcul qui donne le PLUS GRAND résultat (erreur = +2 s)"), boites);
+    let n = 0, erreurs = 0; const t0 = performance.now();
+    const info = () => { c.info.textContent = `${n} / ${N} · ${erreurs} erreur${erreurs > 1 ? "s" : ""}`; };
+    const montre = () => {
+      boites.replaceChildren();
+      paires[n].forEach((E, k) => {
+        const b = document.createElement("button"); b.type = "button"; b.className = "mj-grosbtn"; b.textContent = E[0];
+        b.onclick = () => {
+          if (!c.vivant()) return;
+          if (E[1] >= paires[n][1 - k][1]) { c.bip && c.bip([[800, 0.05]], "triangle", 0.06); n++; if (n >= N) return c.terminer(performance.now() - t0 + erreurs * 2000); montre(); }
+          else { erreurs++; b.classList.add("faux"); c.bip && c.bip([[150, 0.12]], "sawtooth", 0.08); info(); }
+        };
+        boites.append(b);
+      }); info();
+    };
+    montre();
+    c.minuteur(() => { if (c.vivant()) c.terminer(performance.now() - t0 + erreurs * 2000 + (N - n) * 6000); });
+  }
+
+  // ---------- compte vite : des symboles s'affichent 2,5 s, combien de ... ? ----------
+  function compte(c) {
+    const r = c.rng, N = 6, EM = ["🍎", "⭐", "🐟", "🔔", "🎈", "🍀", "🚗", "🌙"];
+    const manches = Array.from({ length: N }, (_, i) => {
+      const [cible, a, b] = melangeR(r, EM); const nb = 3 + alea(r, 5 + Math.min(i, 3)), total = 14 + i * 2;
+      const items = melangeR(r, Array.from({ length: total }, (_, k) => k < nb ? cible : k % 2 ? a : b));
+      return { cible, nb, items, pos: items.map(() => [6 + r() * 84, 6 + r() * 78]) };
+    });
+    const zone = el("div", "mj-pile"); c.scene.append(zone);
+    const msg = el("div", "mj-msg", ""), aire = el("div", "mj-compte"), rep = el("div", "mj-compare");
+    zone.append(msg, aire, rep);
+    let n = 0, erreurs = 0, phase = "vue"; const t0 = performance.now();
+    const info = () => { c.info.textContent = `${n} / ${N} · ${erreurs} erreur${erreurs > 1 ? "s" : ""}`; };
+    function montre() {
+      const m = manches[n]; phase = "vue"; rep.replaceChildren(); aire.replaceChildren(); aire.style.visibility = "visible";
+      msg.textContent = `Retiens bien : combien de ${m.cible} ?`;
+      m.items.forEach((e, k) => { const s = el("span", "mj-sym", e); s.style.left = m.pos[k][0] + "%"; s.style.top = m.pos[k][1] + "%"; aire.append(s); });
+      info();
+      setTimeout(() => {
+        if (!c.vivant() || n >= N || manches[n] !== m) return;
+        phase = "rep"; aire.style.visibility = "hidden"; msg.textContent = `Combien de ${m.cible} y avait-il ?`;
+        const choix = melangeR(r, [m.nb - 2, m.nb - 1, m.nb, m.nb + 1, m.nb + 2].filter(x => x > 0)).slice(0, 4); if (!choix.includes(m.nb)) choix[0] = m.nb;
+        for (const v of melangeR(r, choix)) {
+          const b = document.createElement("button"); b.type = "button"; b.className = "mj-grosbtn"; b.textContent = v;
+          b.onclick = () => {
+            if (!c.vivant() || phase !== "rep") return;
+            if (v === m.nb) { c.bip && c.bip([[800, 0.05]], "triangle", 0.06); n++; if (n >= N) return c.terminer(performance.now() - t0 + erreurs * 3000); montre(); }
+            else { erreurs++; b.disabled = true; b.classList.add("faux"); c.bip && c.bip([[150, 0.12]], "sawtooth", 0.08); info(); }
+          };
+          rep.append(b);
+        }
+      }, 2500);
+    }
+    montre();
+    c.minuteur(() => { if (c.vivant()) c.terminer(performance.now() - t0 + erreurs * 3000 + (N - n) * 8000); });
+  }
+
+  // ---------- code secret (mastermind) : 3 chiffres différents de 1 à 6 ----------
+  function code(c) {
+    const r = c.rng, secret = melangeR(r, [1, 2, 3, 4, 5, 6]).slice(0, 3), MAX = 9;
+    const zone = el("div", "mj-pile"); c.scene.append(zone);
+    const champ = document.createElement("input"); champ.className = "mj-calc"; champ.style.width = "180px"; champ.autocomplete = "off"; champ.inputMode = "numeric"; champ.maxLength = 3; champ.placeholder = "3 chiffres";
+    const histo = el("div", "mj-code-histo", "");
+    zone.append(el("div", "mj-msg", "Trouve le code : 3 chiffres DIFFÉRENTS de 1 à 6. ● = bon chiffre bien placé, ○ = bon chiffre mal placé. (chaque essai = +3 s)"), champ, histo);
+    let essais = 0; const t0 = performance.now();
+    const info = () => { c.info.textContent = `${essais} essai${essais > 1 ? "s" : ""} (max ${MAX})`; };
+    champ.onkeydown = ev => {
+      if (ev.key !== "Enter") return; ev.preventDefault(); if (!c.vivant()) return;
+      const v = champ.value.replace(/\D/g, "").split("").map(Number);
+      if (v.length !== 3 || new Set(v).size !== 3 || v.some(x => x < 1 || x > 6)) { champ.classList.add("faux"); setTimeout(() => champ.classList.remove("faux"), 300); return; }
+      essais++; const bien = v.filter((x, i) => x === secret[i]).length, mal = v.filter((x, i) => x !== secret[i] && secret.includes(x)).length;
+      histo.prepend(el("div", "mj-code-ligne", `${v.join(" ")}   →   ${"●".repeat(bien)}${"○".repeat(mal)}${bien + mal === 0 ? "—" : ""}`));
+      champ.value = ""; info(); c.bip && c.bip([[bien === 3 ? 900 : 500, 0.06]], "triangle", 0.06);
+      if (bien === 3) return c.terminer(performance.now() - t0 + essais * 3000);
+      if (essais >= MAX) return c.terminer(performance.now() - t0 + essais * 3000 + 20000);
+    };
+    info(); champ.focus();
+    c.minuteur(() => { if (c.vivant()) c.terminer(performance.now() - t0 + essais * 3000 + 30000); });
   }
 
   return { demarrer, arreter, libelle };

@@ -78,7 +78,6 @@ function connecter() {
 // ---------- affichage général ----------
 function afficher(e) {
   etat = e;
-  gererFlux(e); majBoutonMalus(e);
   decalage = e.maintenant - Date.now();
   const hote = e.hoteId === session.id;
   $("#barre-info").textContent = `Partie ${e.code}` + (hote ? " · tu es l'hôte" : "");
@@ -178,14 +177,6 @@ function afficherReglages(e, hote) {
   document.querySelectorAll(".choix").forEach(g => g.querySelectorAll("button").forEach(b =>
     b.setAttribute("aria-pressed", +b.dataset.v === r[g.dataset.reglage])));
   $("#reponses-fin").checked = !!r.reponsesFin;
-  const mal = r.malus || { actif: false, types: [] };
-  $("#malus-actif").checked = !!mal.actif;
-  $("#malus-types").classList.toggle("cache", !mal.actif);
-  $("#malus-types").replaceChildren(...Object.entries(MALUS_NOMS).map(([k, nom]) => {
-    const l = el("label", "sous-cat" + (mal.types.includes(k) ? " on" : "")); const cb = el("input"); cb.type = "checkbox"; cb.checked = mal.types.includes(k);
-    cb.onchange = () => modifier(rg => { const set = new Set(rg.malus.types); cb.checked ? set.add(k) : set.delete(k); rg.malus.types = Object.keys(MALUS_NOMS).filter(x => set.has(x)); });
-    const t = el("span"); t.append(el("b", null, nom.titre), el("small", null, nom.desc)); l.append(cb, t); return l;
-  }));
 
   // résumé
   const total = catalogue.reduce((n, c) => n + c.sous.filter(s => (r.categories[c.id] || []).includes(s.id)).reduce((m, s) => m + (s.n || 0), 0), 0);
@@ -208,7 +199,6 @@ document.querySelectorAll(".choix").forEach(groupe => groupe.addEventListener("c
   const b = ev.target.closest("button"); if (!b) return;
   modifier(rg => { rg[groupe.dataset.reglage] = +b.dataset.v; });
 }));
-$("#malus-actif").onchange = () => modifier(rg => { rg.malus = rg.malus || { actif: false, types: Object.keys(MALUS_NOMS) }; rg.malus.actif = $("#malus-actif").checked; });
 $("#reponses-fin").onchange = () => modifier(rg => { rg.reponsesFin = $("#reponses-fin").checked; });
 
 $("#btn-lancer").onclick = async () => {
@@ -268,7 +258,6 @@ function afficherJeu(e) {
   const enQuestion = e.etat === "question";
   $("#form-reponse").classList.toggle("cache", !enQuestion);
   if (nouvelle) setTimeout(() => { if (!$("#reponse").disabled) $("#reponse").focus(); }, 30);
-  appliquerEffets(e, nouvelle);
   $("#statut-reponse").classList.toggle("cache", !enQuestion);
   $("#pause").classList.toggle("cache", e.etat !== "pause");
   $("#revelation").classList.toggle("cache", e.etat !== "revelation");
@@ -387,6 +376,13 @@ const MJ_TEXTES = {
   couleur: { emoji: "🎨", titre: "Mot-couleur", regles: "10 mots s'affichent (ex. « ROUGE » écrit en bleu). Clique sur le bouton de la COULEUR D'ÉCRITURE, pas sur le mot lu. Une erreur = +1,5 s. Le temps le plus bas gagne." },
   chasse: { emoji: "👻", titre: "Chasse au monstre", regles: "Tous les joueurs sont dans le même labyrinthe, style Pac-Man. Un monstre contrôlé par l'ordinateur vous course : il accélère peu à peu, fait des feintes (point d'interrogation « ? » : il fait mine de partir) puis des ruées (« !! » : il fonce). Déplace-toi avec les flèches ou ZQSD (tu tournes aux croisements), Espace = sprint (recharge 5 s), et utilise les tunnels sur les côtés. Si le monstre te touche, tu es éliminé : le survivant le plus longtemps gagne." },
   chasse2: { emoji: "👹", titre: "Le monstre, c'est un joueur", regles: "Même labyrinthe, mais le monstre est un joueur tiré au sort (il change à chaque manche) ! Les autres survivent le plus longtemps possible (flèches ou ZQSD, Espace = sprint). Le monstre accélère peu à peu et peut faire des sprints par surprise (Espace, recharge 6 s) : il marque d'autant plus de points qu'il attrape vite tout le monde. Les survivants sont classés par temps de survie." },
+  suite: { emoji: "🔢", titre: "Suite logique", regles: "6 suites de nombres s'affichent : trouve le nombre qui suit (additions, multiplications, carrés, Fibonacci…), tape-le et appuie sur Entrée. Chaque erreur ajoute 3 secondes. Le plus rapide gagne." },
+  intrus: { emoji: "🔍", titre: "Trouve l'intrus", regles: "Dans une grille de symboles presque identiques, un seul est différent : clique dessus ! 8 grilles de plus en plus grandes. Chaque erreur ajoute 1,5 seconde. Le plus rapide gagne." },
+  anagramme: { emoji: "🔤", titre: "Mots mélangés", regles: "5 mots dont les lettres sont mélangées : retrouve-les et tape-les, puis Entrée (les accents ne comptent pas). Erreur = +3 s, « Passer » = +10 s. Le plus rapide gagne." },
+  ordre: { emoji: "1️⃣", titre: "Ordre croissant", regles: "Les nombres de 1 à 16 sont dispersés dans une grille : clique-les dans l'ordre, 1, 2, 3… le plus vite possible. Chaque erreur ajoute 0,5 seconde." },
+  comparer: { emoji: "⚖️", titre: "Le plus grand résultat", regles: "Deux calculs s'affichent : clique celui qui donne le PLUS GRAND résultat (attention aux priorités : × avant +). 10 fois. Erreur = +2 s." },
+  compte: { emoji: "👁️", titre: "Compte vite", regles: "Un nuage de symboles s'affiche pendant 2,5 secondes, puis disparaît : combien y avait-il d'un symbole donné ? Choisis la bonne réponse. 6 fois, erreur = +3 s." },
+  code: { emoji: "🔐", titre: "Code secret", regles: "Un code secret de 3 chiffres DIFFÉRENTS (de 1 à 6) est caché. Propose un code : ● = bon chiffre bien placé, ○ = bon chiffre mal placé. Chaque essai ajoute 3 secondes : cherche malin !" },
   dessin: { emoji: "🎨", titre: "Dessin en équipe", regles: "Dans chaque équipe, un joueur dessine le mot secret au trait noir (gomme et « tout effacer » possibles, interdit d'écrire des lettres !) et ses coéquipiers tapent leurs propositions. Dès qu'un mot est trouvé, un autre joueur de l'équipe devient dessinateur et un nouveau mot arrive. Tu peux passer un mot trop difficile. Après 2 minutes, l'équipe qui a fait deviner le plus de mots gagne." },
   morpion: { emoji: "❌", titre: "Morpion", regles: "3 parties de morpion, chacune contre un autre joueur (un robot 🤖 si tu es seul ou en nombre impair). Clique une case (ou touche 1 à 9) : tu as 6 secondes par coup, sinon un coup est joué au hasard. Aligne 3 symboles : victoire = 2 points, match nul = 1 point. Le plus de points gagne." },
   paires: { emoji: "🃏", titre: "Paires", regles: "12 cartes face cachée (6 paires d'émojis). Clique deux cartes : si elles sont identiques elles restent visibles, sinon elles se retournent. Retrouve les 6 paires le plus vite possible. Chaque erreur ajoute 1 seconde. Même jeu pour tous les joueurs." },
@@ -465,7 +461,7 @@ function demarrerChrono() { if (!tic) tic = setInterval(majChrono, 200); majChro
 function arreterChrono() { clearInterval(tic); tic = null; }
 function majChrono() {
   if (!etat || !etat.finManche) return;
-  const reste = etat.etat === "question" ? Math.max(0, etat.finManche - (aEffet("chrono") ? etat.duree / 2 : 0) - (Date.now() + decalage)) : 0;
+  const reste = etat.etat === "question" ? Math.max(0, etat.finManche - (Date.now() + decalage)) : 0;
   const s = Math.ceil(reste / 1000);
   $("#chrono-val").textContent = s;
   const urgent = etat.etat === "question" && s <= 5;
@@ -675,78 +671,11 @@ try {
 } catch {}
 
 
-// ---------- malus & capacités spéciales ----------
-const MALUS_NOMS = {
-  chrono: { emoji: "⏳", titre: "Chrono réduit", desc: "La cible n'a que la moitié du temps à la prochaine question." },
-  gel: { emoji: "❄️", titre: "Gel", desc: "La cible ne peut pas écrire pendant 5 s au début de la prochaine question." },
-  flou: { emoji: "🌫️", titre: "Écran flou", desc: "La question de la cible est floue à la prochaine question." },
-  miroir: { emoji: "🙃", titre: "Écran à l'envers", desc: "La prochaine question de la cible s'affiche à l'envers." },
-  sansEffacer: { emoji: "🚫", titre: "Sans effacer", desc: "La cible ne peut pas effacer (Retour arrière bloqué) à la prochaine question." },
-  vol: { emoji: "💸", titre: "Vol", desc: "Tu voles 0,25 point à la cible (tout de suite)." },
-  bouclier: { emoji: "🛡️", titre: "Bouclier", desc: "Te protège : bloque le prochain malus que tu reçois." }
-};
-function moiEtat() { return etat && etat.joueurs.find(j => j.id === session.id); }
-function aEffet(t) { const m = moiEtat(); return !!(m && etat.etat === "question" && (m.effets || []).some(x => x.type === t)); }
-let gelJusqua = 0;
-function appliquerEffets(e, nouvelle) {
-  const m = moiEtat(), fx = e.etat === "question" && m ? (m.effets || []) : [];
-  document.body.classList.toggle("fx-flou", fx.some(x => x.type === "flou"));
-  document.body.classList.toggle("fx-miroir", fx.some(x => x.type === "miroir"));
-  $("#bandeaux-malus").replaceChildren(...fx.map(x => el("div", "bandeau-malus", `${MALUS_NOMS[x.type].emoji} ${MALUS_NOMS[x.type].titre} — envoyé par ${x.de}`)));
-  if (nouvelle && fx.some(x => x.type === "gel")) {
-    gelJusqua = Date.now() + 5000; $("#reponse").disabled = true; $("#statut-reponse").textContent = "❄️ Gelé 5 secondes…";
-    setTimeout(() => { if (etat && etat.etat === "question" && !(moiEtat() || {}).aRepondu) { $("#reponse").disabled = false; $("#statut-reponse").textContent = ""; $("#reponse").focus(); } }, 5000);
-  }
-}
-$("#reponse").addEventListener("keydown", ev => { if (aEffet("sansEffacer") && ["Backspace", "Delete"].includes(ev.key)) ev.preventDefault(); });
-$("#reponse").addEventListener("beforeinput", ev => { if (aEffet("sansEffacer") && ev.inputType && ev.inputType.startsWith("delete")) ev.preventDefault(); });
-$("#reponse2").addEventListener("keydown", ev => { if (aEffet("sansEffacer") && ["Backspace", "Delete"].includes(ev.key)) ev.preventDefault(); });
-
 // écrire directement : n'importe quelle touche pendant une question va dans la case de réponse
 document.addEventListener("keydown", ev => {
   if (!etat || etat.etat !== "question" || ev.ctrlKey || ev.metaKey || ev.altKey || ev.key.length !== 1) return;
-  if (document.querySelector(".modale-malus")) return;
   const a = document.activeElement; if (a && ["INPUT", "TEXTAREA", "SELECT"].includes(a.tagName)) return;
   const r = $("#reponse"); if (r && !r.disabled && !$("#form-reponse").classList.contains("cache")) r.focus();
 });
 
-let dernierFlux = null;
-function gererFlux(e) {
-  const f = e.flux || [];
-  if (dernierFlux === null) { dernierFlux = f.length ? f[f.length - 1].id : 0; return; }
-  for (const x of f) if (x.id > dernierFlux) {
-    dernierFlux = x.id;
-    const d = el("div", null, x.texte); $("#flux-malus").append(d); setTimeout(() => d.remove(), 8000);
-    bip([[500, 0.08], [380, 0.12]], "triangle", 0.06);
-  }
-}
-function majBoutonMalus(e) {
-  const m = moiEtat(), ok = e.reglages.malus && e.reglages.malus.actif && m && ["question", "revelation", "pause"].includes(e.etat);
-  const b = $("#btn-malus");
-  b.classList.toggle("cache", !ok);
-  if (ok) { b.textContent = `🎴 Malus (${m.cartes || 0})${m.bouclier ? " 🛡️" : ""}`; b.disabled = !(m.cartes > 0); }
-  if (!ok) document.querySelectorAll(".modale-malus").forEach(x => x.remove());
-}
-$("#btn-malus").onclick = () => {
-  if (!etat) return;
-  const dispo = etat.reglages.malus.types, cibles = etat.joueurs.filter(j => j.id !== session.id && j.connecte);
-  let choix = null;
-  const fond = el("div", "modale-malus"), boite = el("div", "boite"); fond.append(boite);
-  boite.append(el("h3", null, "🎴 Jouer une carte"));
-  const liste = el("div", "liste"), cibleBox = el("div", "liste"), msg = el("p", "statut", "");
-  const ok = el("button", "btn", "Lancer !"); ok.disabled = true;
-  const annuler = el("button", "btn secondaire", "Annuler"); annuler.onclick = () => fond.remove();
-  let cible = null;
-  const maj = () => {
-    cibleBox.classList.toggle("cache", !choix || choix === "bouclier");
-    ok.disabled = !choix || (choix !== "bouclier" && !cible);
-  };
-  dispo.forEach(k => { const b = el("button", "btn secondaire", `${MALUS_NOMS[k].emoji} ${MALUS_NOMS[k].titre}`); b.title = MALUS_NOMS[k].desc;
-    b.onclick = () => { choix = k; liste.querySelectorAll("button").forEach(x => x.classList.remove("sel")); b.classList.add("sel"); msg.textContent = MALUS_NOMS[k].desc; maj(); }; liste.append(b); });
-  cibles.forEach(j => { const b = el("button", "btn secondaire", j.nom); b.onclick = () => { cible = j.id; cibleBox.querySelectorAll("button").forEach(x => x.classList.remove("sel")); b.classList.add("sel"); maj(); }; cibleBox.append(b); });
-  cibleBox.classList.add("cache");
-  ok.onclick = async () => { ok.disabled = true; try { await post("malus", { type: choix, cible }); fond.remove(); } catch (er) { msg.textContent = er.message; ok.disabled = false; } };
-  boite.append(el("p", null, "Choisis un malus :"), liste, el("p", null, "Sur qui ?"), cibleBox, msg, el("div", "liste"));
-  boite.lastChild.append(ok, annuler);
-  document.body.append(fond);
-};
+

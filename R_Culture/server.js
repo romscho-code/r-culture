@@ -12,12 +12,6 @@ const DUREE_REVELATION = 10000; // ms d'affichage de la bonne réponse (mode nor
 const DUREE_PAUSE = 1500;      // ms entre deux questions (mode « réponses à la fin »)
 const TOLERANCE = 300;         // ms de tolérance réseau
 const MAX_JOUEURS = 20;
-// malus et capacités (le client a la même liste pour les icônes)
-const MALUS = {
-  chrono: "Chrono réduit (moitié du temps)", gel: "Gel (5 s sans pouvoir écrire)", flou: "Écran flou", miroir: "Écran à l'envers",
-  sansEffacer: "Sans effacer (touche Retour désactivée)", vol: "Vol de 0,25 pt", bouclier: "Bouclier (bloque le prochain malus reçu)"
-};
-const TYPES_MALUS = Object.keys(MALUS);
 
 const salles = new Map();
 
@@ -67,7 +61,7 @@ function nouvelleSalle() {
   const s = {
     code: codeSalle(), hoteId: null, joueurs: new Map(), clients: new Set(),
     etat: "attente", // attente | preparation | question | revelation | pause | correction | fin
-    reglages: { categories: contenu.choixParDefaut(), manches: 10, secondes: 15, reponsesFin: false, malus: { actif: false, types: [...TYPES_MALUS] } },
+    reglages: { categories: contenu.choixParDefaut(), manches: 10, secondes: 15, reponsesFin: false },
     paquet: [], manche: -1, finManche: 0, minuteur: null, revelation: null, historique: [], correction: null,
     partie: 0, dejaVus: new Set(), nbDuels: new Map(), duellistes: null, activite: Date.now()
   };
@@ -100,9 +94,6 @@ function etatPublic(s) {
         : s.etat === "minijeu-intro" ? !!(s.prets && s.prets.has(j.id)) || !!(s.duellistes && !s.duellistes.includes(j.id))
         : s.etat === "minijeu" ? !!(s.rapports && s.rapports.has(j.id)) || !!(s.duellistes && !s.duellistes.includes(j.id)) : false,
       derniersPoints: derniers,
-      cartes: j.cartes || 0,
-      effets: s.etat === "question" ? (j.effets || []).map(x => ({ type: x.type, de: x.de })) : [],
-      bouclier: !!j.bouclier
     };
   });
   if (!cacherScores) joueurs.sort((a, b) => b.score - a.score || a.nom.localeCompare(b.nom));
@@ -146,9 +137,8 @@ function etatPublic(s) {
 }
 
 function flux(s, texte) { s.flux = s.flux || []; s.fluxId = (s.fluxId || 0) + 1; s.flux.push({ id: s.fluxId, texte }); if (s.flux.length > 20) s.flux.shift(); }
-function aEffet(j, t) { return (j.effets || []).some(x => x.type === t); }
 // délai personnel : un joueur au « chrono réduit » n'a que la moitié du temps
-function limitePerso(s, j) { return aEffet(j, "chrono") ? s.finManche - s.dureeManche / 2 : s.finManche; }
+function limitePerso(s) { return s.finManche; }
 
 function diffuser(s) {
   s.activite = Date.now();
@@ -211,8 +201,6 @@ function demarrerManche(s) {
   contenu.noterApparition(el.cle);          // historique global : après 2 apparitions, la question ne revient plus
   s.etat = "question";
   s.debutQ = Date.now();
-  for (const j of s.joueurs.values()) { j.effets = j.attente || []; j.attente = []; }   // les malus reçus s'appliquent à cette question
-  if (s.reglages.malus.actif && s.manche > 0 && s.manche % 4 === 0) { for (const j of s.joueurs.values()) j.cartes = (j.cartes || 0) + 1; flux(s, "🎁 Chaque joueur gagne une carte malus !"); }
   s.trouves = el.liste ? new Map() : null;
   s.dureeManche = el.liste ? (el.duree || 60) * 1000 : (s.reglages.secondes + (el.bonusSecondes || 0)) * 1000;
   s.finManche = Date.now() + s.dureeManche;
@@ -226,8 +214,17 @@ function cloreManche(s) {
   const el = s.paquet[s.manche];
   if (el.liste) return cloreListe(s, el);
   const resultats = [];
+  const notes = new Map([...s.joueurs.values()].map(j => [j.id, contenu.noterElement(el, j.reponse)]));   // calcul des points : côté serveur uniquement
+  if (el.estimation) {      // estimation : le plus proche de la valeur gagne le plus de points (1 pt), puis ça descend ; à égalité, même rang
+    const valides = [...notes.entries()].filter(([, r]) => r.ecart !== undefined);
+    if (valides.length > 1) for (const [, r] of valides) {
+      const rang = 1 + valides.filter(([, o]) => o.ecart < r.ecart - 1e-9).length;
+      r.points = Math.round(((valides.length - rang) / (valides.length - 1)) * 100) / 100;
+      r.texte = `${rang === 1 ? "🎯 Le plus proche" : rang + "e"} · ${r.texte.replace(/^[^(]*/, "").trim()}`;
+    }
+  }
   for (const j of s.joueurs.values()) {
-    const r = contenu.noterElement(el, j.reponse);   // calcul des points : côté serveur uniquement
+    const r = notes.get(j.id);
     if (el.or) r.points *= 2;
     j.score += r.points;
     j.derniersPoints = r.points;
@@ -279,6 +276,13 @@ const MJ = {
   chasse: { duree: CH.DUREE_MAX + 2, mieux: "haut", unite: n => `${(n / 1000).toFixed(1).replace(".", ",")} s`, max: 80000, solo: [50000, 0] },
   chasse2: { duree: CH.DUREE_MAX + 2, mieux: "haut", unite: n => `${(n / 1000).toFixed(1).replace(".", ",")} s`, max: 80000, solo: [50000, 0] },
   dessin: { duree: DES.DUREE_MAX, mieux: "haut", unite: n => `${n} mot${n > 1 ? "s" : ""} trouvé${n > 1 ? "s" : ""}`, max: 100, solo: [3, 0] },
+  suite: { duree: 90, mieux: "bas", unite: n => `${sec(n)} s`, max: 150000, min: 2500, solo: [25000, 70000] },
+  intrus: { duree: 90, mieux: "bas", unite: n => `${sec(n)} s`, max: 150000, min: 2500, solo: [20000, 60000] },
+  anagramme: { duree: 100, mieux: "bas", unite: n => `${sec(n)} s`, max: 170000, min: 2500, solo: [30000, 80000] },
+  ordre: { duree: 70, mieux: "bas", unite: n => `${sec(n)} s`, max: 110000, min: 2500, solo: [25000, 50000] },
+  comparer: { duree: 70, mieux: "bas", unite: n => `${sec(n)} s`, max: 110000, min: 2500, solo: [15000, 40000] },
+  compte: { duree: 80, mieux: "bas", unite: n => `${sec(n)} s`, max: 130000, min: 2500, solo: [25000, 60000] },
+  code: { duree: 100, mieux: "bas", unite: n => `${sec(n)} s`, max: 170000, min: 2500, solo: [25000, 80000] },
   paires: { duree: 70, mieux: "bas", unite: n => `${sec(n)} s`, max: 120000, min: 4000, solo: [20000, 50000] },
   morpion: { duree: MOR.DUREE_MAX, mieux: "haut", unite: n => `${n - 1} pt${n - 1 > 1 ? "s" : ""}`, max: 100, solo: [4, 0] },
   fl: { duree: FL.DUREE_MAX, mieux: "haut", unite: n => `${(n / 1000).toFixed(1).replace(".", ",")} s`, max: 130000, solo: [60000, 0] },
@@ -548,9 +552,6 @@ function lireReglages(corps, actuels) {
     manches: corps.manches !== undefined ? Math.max(0, Math.min(1000, parseInt(corps.manches, 10) || 0)) : actuels.manches,
     secondes: corps.secondes !== undefined ? Math.max(5, Math.min(60, parseInt(corps.secondes, 10) || 15)) : actuels.secondes,
     reponsesFin: corps.reponsesFin !== undefined ? !!corps.reponsesFin : actuels.reponsesFin,
-    malus: corps.malus !== undefined && corps.malus
-      ? { actif: !!corps.malus.actif, types: Array.isArray(corps.malus.types) ? corps.malus.types.filter(t => TYPES_MALUS.includes(t)) : actuels.malus.types }
-      : actuels.malus
   };
 }
 
@@ -654,8 +655,7 @@ async function api(req, res, url) {
 
   if (route === "/api/repondre") {
     if (s.etat !== "question") return json(res, 400, { erreur: "Pas de question en cours." });
-    if (Date.now() > limitePerso(s, j) + TOLERANCE) return json(res, 400, { erreur: aEffet(j, "chrono") ? "Temps écoulé (chrono réduit !)" : "Temps écoulé." });
-    if (aEffet(j, "gel") && Date.now() < s.debutQ + 5000) return json(res, 400, { erreur: "❄️ Tu es gelé : attends quelques secondes." });
+    if (Date.now() > limitePerso(s) + TOLERANCE) return json(res, 400, { erreur: "Temps écoulé." });
     if (j.reponse !== null) return json(res, 400, { erreur: "Réponse déjà envoyée." });
     j.reponse = Array.isArray(corps.reponse)
       ? corps.reponse.slice(0, 2).map(x => String(x || "").slice(0, 60))
@@ -669,8 +669,7 @@ async function api(req, res, url) {
     if (s.etat !== "question") return json(res, 400, { erreur: "Pas de question en cours." });
     const el = s.paquet[s.manche];
     if (!el.liste) return json(res, 400, { erreur: "Cette question n'est pas une liste." });
-    if (Date.now() > limitePerso(s, j) + TOLERANCE) return json(res, 400, { erreur: "Temps écoulé." });
-    if (aEffet(j, "gel") && Date.now() < s.debutQ + 5000) return json(res, 200, { ok: false, message: "❄️ Gelé : attends quelques secondes." });
+    if (Date.now() > limitePerso(s) + TOLERANCE) return json(res, 400, { erreur: "Temps écoulé." });
     const rep = String(corps.reponse || "").slice(0, 60);
     if (!rep.trim()) return json(res, 200, { ok: false, message: "Écris une réponse." });
     // la réponse est comparée à toutes les entrées de la liste ; les autres entrées servent de « mauvaises réponses » pour éviter les confusions
@@ -691,31 +690,6 @@ async function api(req, res, url) {
     const fini = s.trouves.size === items.length;
     if (fini) cloreManche(s);
     return json(res, 200, { ok: true, reponse: items[meilleur].reponse, points: items[meilleur].points, numero: meilleur + 1 });
-  }
-
-  if (route === "/api/malus") {
-    const cfg = s.reglages.malus;
-    if (!cfg.actif) return json(res, 400, { erreur: "Les malus ne sont pas activés dans cette partie." });
-    if (!["question", "revelation", "pause"].includes(s.etat)) return json(res, 400, { erreur: "Pas maintenant." });
-    const type = String(corps.type || "");
-    if (!TYPES_MALUS.includes(type) || !cfg.types.includes(type)) return json(res, 400, { erreur: "Ce malus n'est pas disponible." });
-    if (!(j.cartes > 0)) return json(res, 400, { erreur: "Tu n'as plus de carte." });
-    const cible = type === "bouclier" ? j : s.joueurs.get(String(corps.cible || ""));
-    if (!cible) return json(res, 400, { erreur: "Choisis un joueur." });
-    if (type !== "bouclier" && cible.id === j.id) return json(res, 400, { erreur: "Pas sur toi-même !" });
-    j.cartes--;
-    if (type === "bouclier") { j.bouclier = true; flux(s, `🛡️ ${j.nom} se protège avec un bouclier.`); }
-    else if (cible.bouclier) { cible.bouclier = false; flux(s, `🛡️ ${cible.nom} a bloqué le malus de ${j.nom} avec son bouclier !`); }
-    else if (type === "vol") {
-      const vol = Math.min(0.25, Math.max(0, cible.score));
-      cible.score = Math.round((cible.score - vol) * 100) / 100; j.score = Math.round((j.score + vol) * 100) / 100;
-      flux(s, vol ? `💸 ${j.nom} vole ${String(vol).replace(".", ",")} pt à ${cible.nom} !` : `💸 ${j.nom} tente de voler ${cible.nom}… mais il n'a rien !`);
-    } else {
-      cible.attente = [...(cible.attente || []), { type, de: j.nom }];
-      flux(s, `💥 ${j.nom} lance « ${MALUS[type].split(" (")[0]} » sur ${cible.nom} pour la prochaine question !`);
-    }
-    diffuser(s);
-    return json(res, 200, { ok: true, cartes: j.cartes });
   }
 
   if (route === "/api/fl") {

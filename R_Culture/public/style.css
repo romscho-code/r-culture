@@ -322,18 +322,6 @@ kbd{font:600 12px "Segoe UI",system-ui;background:#fff;border:1px solid var(--tr
 .spec-joueur{background:#0003;border-radius:12px;padding:12px 20px;min-width:200px}
 .spec-joueur b{display:block;font-size:1.1rem}.spec-joueur .spec-val{font-size:1.6rem;margin-top:6px}
 .spec-joueur.fini{outline:2px solid #22c55e}
-/* malus */
-body.fx-flou #vue-jeu .cadre-media,body.fx-flou #sujet,body.fx-flou #consigne{filter:blur(7px)}
-body.fx-miroir #vue-jeu{transform:rotate(180deg)}
-.bandeau-malus{background:#7f1d1d;color:#fff;padding:8px 12px;border-radius:10px;margin:8px 0;font-weight:700;text-align:center}
-.flux-malus{position:fixed;left:12px;bottom:12px;max-width:340px;display:flex;flex-direction:column;gap:6px;z-index:50;pointer-events:none}
-.flux-malus div{background:#111d;color:#fff;padding:8px 12px;border-radius:10px;font-size:.9rem;animation:fonduflux 8s forwards}
-@keyframes fonduflux{0%{opacity:0;transform:translateY(10px)}8%{opacity:1;transform:none}85%{opacity:1}100%{opacity:0}}
-#btn-malus{position:fixed;right:14px;bottom:14px;z-index:40}
-.modale-malus{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:60}
-.modale-malus .boite{background:#1e293b;border-radius:16px;padding:20px;max-width:440px;width:92%}
-.modale-malus .liste{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
-.modale-malus button.sel{outline:3px solid #facc15}
 .btn.secondaire{background:#334155}
 
 .lon-canvas{width:100%;max-width:900px;border-radius:12px;display:block;margin:0 auto;cursor:crosshair;background:#0b1020}
@@ -383,3 +371,19 @@ body.fx-miroir #vue-jeu{transform:rotate(180deg)}
 .des-essais { white-space: pre-line; min-height: 3.2em; color: #cbd5e1; font-size: .92rem; text-align: center; }
 .categorie.bloquee { opacity: .55; }
 .categorie.bloquee .sous-cats { display: none; }
+
+/* Casse-têtes */
+.mj-moyen{font-size:52px;min-height:70px}
+.mj-intrus{display:grid;gap:6px;margin:14px auto;max-width:520px}
+.mj-case-i{font-size:34px;padding:4px;border-radius:10px;border:2px solid #475569;background:#1e293b;cursor:pointer;aspect-ratio:1}
+.mj-case-i:hover{border-color:#818cf8}.mj-case-i.faux{background:#7f1d1d;border-color:#ef4444}
+.mj-schulte{display:grid;grid-template-columns:repeat(4,90px);gap:10px;justify-content:center;margin:16px auto}
+.mj-case-n{height:90px;font-size:34px;font-weight:800;border-radius:14px;border:3px solid #475569;background:#1e293b;color:#f1f5f9;cursor:pointer}
+.mj-case-n:hover{border-color:#818cf8}.mj-case-n.trouvee{background:#14532d;border-color:#22c55e;color:#86efac}.mj-case-n.faux{background:#7f1d1d;border-color:#ef4444}
+.mj-compare{display:flex;gap:18px;justify-content:center;margin:20px auto;flex-wrap:wrap}
+.mj-grosbtn{min-width:190px;padding:22px 18px;font-size:30px;font-weight:800;border-radius:16px;border:3px solid #475569;background:#1e293b;color:#f1f5f9;cursor:pointer}
+.mj-grosbtn:hover:not(:disabled){border-color:#818cf8}.mj-grosbtn.faux{background:#7f1d1d;border-color:#ef4444}
+.mj-compte{position:relative;width:560px;max-width:100%;height:300px;margin:12px auto;background:#0f172a;border-radius:14px;border:2px solid #334155}
+.mj-sym{position:absolute;font-size:30px;transform:translate(-50%,-50%)}
+.mj-code-histo{margin-top:14px;display:flex;flex-direction:column;gap:6px;align-items:center}
+.mj-code-ligne{font-size:26px;font-weight:700;letter-spacing:.08em;color:#e2e8f0}

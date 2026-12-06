@@ -85,12 +85,6 @@
               <span><b>Afficher les réponses seulement à la fin de la partie</b><br>
               <small>Décoché : la bonne réponse s'affiche après chaque question. Coché : les scores restent secrets jusqu'à la fin, puis toutes les réponses sont dévoilées.</small></span>
             </label>
-            <label class="case">
-              <input type="checkbox" id="malus-actif">
-              <span><b>Activer les malus (capacités spéciales)</b><br>
-              <small>Tous les 4 questions, chaque joueur gagne une carte à jouer contre un adversaire (chrono réduit, gel, flou…). Coche ceux que tu veux autoriser :</small></span>
-            </label>
-            <div id="malus-types" class="malus-types"></div>
           </div>
         </fieldset>
 
@@ -123,7 +117,6 @@
       <div class="jauge"><div id="jauge"></div></div>
       <div class="consigne">
         <p id="sujet" class="sujet cache"></p>
-        <div id="bandeaux-malus"></div>
         <div id="bandeau-or" class="bandeau-or cache">⭐ QUESTION EN OR — points doublés ! ⭐</div>
         <h2 id="consigne"></h2>
         <p id="precision" class="precision cache"></p>
@@ -244,8 +237,6 @@
   </aside>
 </main>
 
-<div id="flux-malus" class="flux-malus"></div>
-<button id="btn-malus" class="btn cache">🎴 Malus</button>
 <script src="/fleches.js"></script>
 <script src="/morpion.js"></script>
 <script src="/dessin.js"></script>

@@ -240,3 +240,11 @@ Dans le salon, le bouton **« Copier le lien d'invitation »** donne une adresse
 ## Version 9b
 - **Chasse au monstre** (Mini-jeux) : labyrinthe façon Pac-Man (nouveau labyrinthe à chaque partie, tunnel sur les côtés). Tous les joueurs y sont ; un monstre contrôlé par l'ordinateur les poursuit, de plus en plus vite, avec des **feintes** (« ? » : il fait mine de s'éloigner) puis des **ruées** (« !! » : il fonce), et il ne vise pas toujours le plus proche. Flèches ou ZQSD pour se déplacer, **Espace = sprint** (recharge 5 s). Touché = éliminé ; le survivant le plus longtemps gagne (75 s maximum).
 - **Le monstre, c'est un joueur** (Mini-jeux) : même labyrinthe, mais un joueur tiré au sort (il change à chaque manche) incarne le monstre (sprint par surprise, recharge 6 s). Les survivants sont classés au temps de survie ; le monstre marque d'autant plus qu'il attrape vite tout le monde. Seul, le monstre est l'ordinateur.
+
+## Version 9c
+- **Plus de répétitions** : dans une même partie, un mini-jeu (même en version duel ou équipe) et une question ne sont jamais proposés deux fois, quelles que soient les options cochées. S'il n'y a pas assez de contenu différent pour le nombre de manches demandé, la partie est plus courte (ex. seuls les mini-jeux : environ 17 manches maximum).
+- **Malus supprimés** (cartes, boutons, réglage).
+- **Estimation** : le joueur le plus proche de la valeur gagne 1 pt, les suivants moins (classement par proximité) ; pas de réponse = 0.
+
+## Version 9d
+- **Nouvelle catégorie « Casse-têtes »** (7 brain teasers contre la montre, le plus rapide avec le moins d'erreurs gagne) : Suite logique, Trouve l'intrus, Mots mélangés, Ordre croissant, Le plus grand résultat, Compte vite, Code secret (type Mastermind). Les suites, grilles et mots changent à chaque partie.

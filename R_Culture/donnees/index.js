@@ -259,7 +259,7 @@ CATEGORIES.push({
 });
 const ESTIM = require("./estimation");
 CATEGORIES.push({
-  id: "estimation", nom: "Estimation", desc: "Estime une taille, un poids, une quantité ou une durée : plus ton nombre est proche, plus tu gagnes de points (de 0,25 à 1 pt).",
+  id: "estimation", nom: "Estimation", desc: "Estime une taille, un poids, une quantité ou une durée : le joueur le plus proche de la valeur gagne le plus de points (1 pt), puis ça descend.",
   sous: [
     { id: "tailles", nom: "Tailles et distances", desc: "Hauteur d'un monument, longueur d'un fleuve, distance…", defaut: true, n: nbEstim(ESTIM.TAILLES), fabrique: () => [elementsEstimation("tailles", ESTIM.TAILLES)] },
     { id: "poids", nom: "Poids et volumes", desc: "Combien pèse un éléphant ? Quel volume pour une piscine ?", defaut: true, n: nbEstim(ESTIM.POIDS), fabrique: () => [elementsEstimation("poids", ESTIM.POIDS)] },
@@ -287,6 +287,22 @@ CATEGORIES.push({
 CATEGORIES.push({
   id: "minijeux", nom: "Mini-jeux", desc: "Parties rapides à jouer ensemble : le classement donne les points (solo ou à plusieurs).",
   sous: ["frappe", "asteroides", "fl", "chasse", "chasse2", "paires", "morpion", "duel"].map(k => [k, MINIJEUX[k]]).map(([id, m]) => ({ id, nom: m.nom, desc: m.desc, defaut: true, n: 12, fabrique: () => [elementsMiniJeu(id)] }))
+});
+
+// ---------- casse-têtes : se jouent contre la montre, chaque erreur ajoute des secondes ----------
+const TETES = {
+  suite: { nom: "Suite logique", type: "Casse-têtes · Suite logique", detail: "Suite logique : 6 suites de nombres à compléter le plus vite possible", desc: "Trouve le nombre qui suit dans 6 suites logiques." },
+  intrus: { nom: "Trouve l'intrus", type: "Casse-têtes · Trouve l'intrus", detail: "Trouve l'intrus : repérer la case différente dans 8 grilles", desc: "Dans une grille de symboles quasi identiques, trouve celui qui est différent (8 grilles)." },
+  anagramme: { nom: "Mots mélangés", type: "Casse-têtes · Mots mélangés", detail: "Mots mélangés : retrouver 5 mots dont les lettres sont mélangées", desc: "Remets les lettres dans l'ordre pour retrouver 5 mots." },
+  ordre: { nom: "Ordre croissant", type: "Casse-têtes · Ordre croissant", detail: "Ordre croissant : cliquer les nombres de 1 à 16 dans l'ordre", desc: "Clique les nombres de 1 à 16, dispersés dans une grille, dans l'ordre." },
+  comparer: { nom: "Le plus grand résultat", type: "Casse-têtes · Le plus grand", detail: "Le plus grand résultat : choisir le calcul qui donne le plus grand nombre (10 duels de calculs)", desc: "Deux calculs s'affichent : clique celui dont le résultat est le plus grand (10 fois)." },
+  compte: { nom: "Compte vite", type: "Casse-têtes · Compte vite", detail: "Compte vite : compter un symbole dans un nuage affiché 2,5 s", desc: "Un nuage de symboles s'affiche 2,5 s : combien y a-t-il d'un symbole donné ? (6 fois)" },
+  code: { nom: "Code secret", type: "Casse-têtes · Code secret", detail: "Code secret : trouver un code à 3 chiffres avec des indices (Mastermind)", desc: "Trouve le code secret à 3 chiffres grâce aux indices ● et ○ (type Mastermind)." }
+};
+Object.assign(MINIJEUX, TETES);
+CATEGORIES.push({
+  id: "tetes", nom: "Casse-têtes", desc: "Brain teasers contre la montre : logique, observation, mots, calcul… le plus rapide (avec le moins d'erreurs) gagne.",
+  sous: Object.entries(TETES).map(([id, m]) => ({ id, nom: m.nom, desc: m.desc, defaut: true, n: 12, fabrique: () => [elementsMiniJeu(id)] }))
 });
 
 CATEGORIES.push({
