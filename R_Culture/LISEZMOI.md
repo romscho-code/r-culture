@@ -230,3 +230,9 @@ Dans le salon, le bouton **« Copier le lien d'invitation »** donne une adresse
 
 ## Version 8g
 - **Pierre-feuille-ciseaux supprimé**, remplacé par le **Morpion** (Mini-jeux et Duels) : 3 parties, chacune contre un autre joueur (robot si nombre impair ou en solo), 6 s par coup, victoire = 2 pts, nul = 1 pt.
+
+## Version 9
+- **Catégorie « Équipes »** (équipe rouge contre équipe bleue, tirage au sort) : cochable seulement si le nombre de joueurs connectés est **pair** (sinon elle est grisée, et le serveur l'ignore au lancement). 4 jeux :
+  - **Dessin en équipe** (à partir de 4 joueurs) : un joueur dessine au trait noir (crayon, gomme, « tout effacer », « passer le mot »), ses coéquipiers proposent des mots ; à chaque mot trouvé, un autre joueur de l'équipe dessine. 2 minutes, l'équipe qui a fait deviner le plus de mots gagne. Le mot n'est envoyé qu'au dessinateur.
+  - **Taupes**, **Calcul éclair** et **Frappe rapide** en équipe : on additionne les scores (ou les temps) de l'équipe.
+  - L'équipe gagnante marque 1 point par joueur (0,5 chacun en cas d'égalité).

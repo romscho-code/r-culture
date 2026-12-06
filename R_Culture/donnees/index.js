@@ -310,4 +310,16 @@ CATEGORIES.push({
   sous: Object.entries(DUELS).map(([id, m]) => ({ id, nom: m.nom, desc: m.desc, defaut: true, n: 12, fabrique: () => [elementsMiniJeu(id, m, true)] }))
 });
 
+// ---------- équipes : 2 équipes (rouge / bleue), seulement avec un nombre pair de joueurs ----------
+const EQUIPES = {
+  dessin: { nom: "Dessin en équipe", type: "Équipes · Dessin", detail: "Dessin en équipe : l'équipe qui fait deviner le plus de mots gagne", desc: "Un joueur dessine (trait noir), ses coéquipiers devinent : l'équipe qui trouve le plus de mots gagne (à partir de 4 joueurs)." },
+  taupes: { nom: "Taupes en équipe", type: "Équipes · Taupes", detail: "Taupes en équipe : total des taupes touchées par l'équipe", desc: "Tout le monde tape des taupes : on additionne les scores de l'équipe." },
+  calcul: { nom: "Calcul éclair en équipe", type: "Équipes · Calcul éclair", detail: "Calcul éclair en équipe : temps total de l'équipe", desc: "8 calculs chacun : l'équipe au temps total le plus court gagne." },
+  frappe: { nom: "Frappe rapide en équipe", type: "Équipes · Frappe rapide", detail: "Frappe rapide en équipe : total des mots recopiés", desc: "Recopie un maximum de mots : on additionne les scores de l'équipe." }
+};
+CATEGORIES.push({
+  id: "equipes", equipe: true, nom: "Équipes", desc: "Équipe contre équipe (rouge / bleue, tirées au sort) : nombre de joueurs PAIR uniquement. L'équipe gagnante marque 1 pt par joueur.",
+  sous: Object.entries(EQUIPES).map(([id, m]) => ({ id, nom: m.nom, desc: m.desc, defaut: true, n: 12, fabrique: () => [elementsMiniJeu(id, m).map(e => ({ ...e, equipe: true, cle: "eq" + e.cle, groupe: "eq" + e.groupe }))] }))
+});
+
 module.exports = { CATEGORIES, PERSONNES, PERSONNES_PAR_ID, TOUS_PRENOMS, TOUS_NOMS, BANQUES, parserQuestions };

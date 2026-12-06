@@ -59,6 +59,7 @@ function connecter() {
   if (source) source.close();
   source = new EventSource("/api/evenements?" + new URLSearchParams(session));
   source.onmessage = e => afficher(JSON.parse(e.data));
+  source.addEventListener("dessin", e => { if (typeof DESSIN !== "undefined") DESSIN.recevoir(JSON.parse(e.data)); });
   source.addEventListener("morpion", e => { if (typeof MORPION !== "undefined") MORPION.recevoir(JSON.parse(e.data)); });
   source.addEventListener("fl", e => { if (typeof FLECHES !== "undefined") FLECHES.recevoir(JSON.parse(e.data)); });
   source.onerror = () => {
@@ -96,7 +97,7 @@ function afficher(e) {
   if (["question", "revelation", "pause"].includes(e.etat)) afficherJeu(e);
   else arreterChrono();
   if (["minijeu-intro", "minijeu"].includes(e.etat)) afficherMiniJeu(e);
-  else { if (typeof MiniJeux !== "undefined") MiniJeux.arreter(); if (typeof FLECHES !== "undefined") FLECHES.arreter(); if (typeof MORPION !== "undefined") MORPION.arreter(); }
+  else { if (typeof MiniJeux !== "undefined") MiniJeux.arreter(); if (typeof FLECHES !== "undefined") FLECHES.arreter(); if (typeof MORPION !== "undefined") MORPION.arreter(); if (typeof DESSIN !== "undefined") DESSIN.arreter(); }
   if (e.etat === "correction") afficherCorrection(e, hote);
   if (e.etat === "fin") afficherFin(e, hote);
 }
@@ -135,15 +136,16 @@ function afficherReglages(e, hote) {
   zone.replaceChildren(...catalogue.map(c => {
     const coches = r.categories[c.id] || [];
     const active = coches.length > 0;
-    const carte = el("div", "categorie" + (active ? " active" : ""));
+    const nbCo = e.joueurs.filter(j => j.connecte).length, bloquee = !!c.equipe && (nbCo % 2 !== 0 || nbCo < 2);
+    const carte = el("div", "categorie" + (active && !bloquee ? " active" : "") + (bloquee ? " bloquee" : ""));
     carte.dataset.cat = c.id;
     const tete = el("label", "cat-tete");
-    const cb = el("input"); cb.type = "checkbox"; cb.checked = active;
+    const cb = el("input"); cb.type = "checkbox"; cb.checked = active && !bloquee; cb.disabled = bloquee;
     cb.onchange = () => modifier(rg => {
       rg.categories[c.id] = cb.checked ? c.sous.filter(s => s.defaut).map(s => s.id) : [];
       if (cb.checked && !rg.categories[c.id].length) rg.categories[c.id] = [c.sous[0].id];
     });
-    const titre = el("span"); titre.append(el("b", null, c.nom), el("small", null, c.desc));
+    const titre = el("span"); titre.append(el("b", null, c.nom), el("small", null, bloquee ? `Indisponible : il faut un nombre PAIR de joueurs (vous êtes ${nbCo}).` : c.desc));
     tete.append(cb, titre);
     carte.append(tete);
     const liste = el("div", "sous-cats");
@@ -382,6 +384,7 @@ const MJ_TEXTES = {
   chaine: { emoji: "⚡", titre: "Cibles en chaîne", regles: "15 cibles apparaissent l'une après l'autre : touche-les toutes le plus vite possible. Le chrono part dès la première. Le temps le plus bas gagne." },
   pile: { emoji: "⏱️", titre: "Pile à l'heure", regles: "3 essais. On te donne un temps (ex. 2,00 s) : clique sur Départ, puis sur Stop quand tu penses que ce temps est écoulé. Le chrono disparaît en cours de route ! L'écart total le plus petit gagne." },
   couleur: { emoji: "🎨", titre: "Mot-couleur", regles: "10 mots s'affichent (ex. « ROUGE » écrit en bleu). Clique sur le bouton de la COULEUR D'ÉCRITURE, pas sur le mot lu. Une erreur = +1,5 s. Le temps le plus bas gagne." },
+  dessin: { emoji: "🎨", titre: "Dessin en équipe", regles: "Dans chaque équipe, un joueur dessine le mot secret au trait noir (gomme et « tout effacer » possibles, interdit d'écrire des lettres !) et ses coéquipiers tapent leurs propositions. Dès qu'un mot est trouvé, un autre joueur de l'équipe devient dessinateur et un nouveau mot arrive. Tu peux passer un mot trop difficile. Après 2 minutes, l'équipe qui a fait deviner le plus de mots gagne." },
   morpion: { emoji: "❌", titre: "Morpion", regles: "3 parties de morpion, chacune contre un autre joueur (un robot 🤖 si tu es seul ou en nombre impair). Clique une case (ou touche 1 à 9) : tu as 6 secondes par coup, sinon un coup est joué au hasard. Aligne 3 symboles : victoire = 2 points, match nul = 1 point. Le plus de points gagne." },
   paires: { emoji: "🃏", titre: "Paires", regles: "12 cartes face cachée (6 paires d'émojis). Clique deux cartes : si elles sont identiques elles restent visibles, sinon elles se retournent. Retrouve les 6 paires le plus vite possible. Chaque erreur ajoute 1 seconde. Même jeu pour tous les joueurs." },
   fl: { emoji: "🌋", titre: "Fuis la lave", regles: "Une flèche (↑ ↓ ← →) s'affiche : tape-la le plus vite possible, puis la suivante, et ainsi de suite. Chaque bonne flèche te fait remonter ; si tu es trop lent, ton personnage descend vers la lave, et ça va de plus en plus vite ! Une mauvaise touche te fait redescendre. Tu vois les autres joueurs à droite pour savoir où tu en es. Le dernier à tomber gagne ; tu es classé selon le temps tenu." },
@@ -397,11 +400,12 @@ function afficherMiniJeu(e) {
   const spectateur = !!duel && !duel.some(d => d.id === session.id);
   const nomsDuel = duel ? `⚔️ ${duel[0].nom}  contre  ${duel[1].nom}` : "";
   if (e.etat === "minijeu-intro") {
-    mjLance = false; MiniJeux.arreter(); FLECHES.arreter(); MORPION.arreter();
+    mjLance = false; MiniJeux.arreter(); FLECHES.arreter(); MORPION.arreter(); DESSIN.arreter();
     $("#mj-intro").classList.remove("cache"); $("#mj-jeu").classList.add("cache"); $("#mj-fini").classList.add("cache");
     $("#mj-etiq").textContent = (duel ? "Duel" : "Mini-jeu") + ` · manche ${e.manche} / ${e.totalManches}`;
     $("#mj-titre").textContent = t.titre; $("#mj-emoji").textContent = t.emoji; $("#mj-regles").textContent = t.regles;
-    $("#mj-points").textContent = duel ? `${nomsDuel} — le gagnant vole 1 point au perdant !${spectateur ? " Tu regardes ce duel." : ""}` : n > 1 ? `Classement : 1er = 1 pt, dernier = 0, les autres entre les deux (${n} joueurs).` : "En solo : tes points dépendent de ton score (1 pt maximum).";
+    const eqs = m.equipes;
+    $("#mj-points").textContent = eqs ? `${eqs[0].nom} (${eqs[0].membres.map(x => x.nom).join(", ")}) contre ${eqs[1].nom} (${eqs[1].membres.map(x => x.nom).join(", ")}) — l'équipe gagnante marque 1 point par joueur (0,5 en cas d'égalité).` : duel ? `${nomsDuel} — le gagnant vole 1 point au perdant !${spectateur ? " Tu regardes ce duel." : ""}` : n > 1 ? `Classement : 1er = 1 pt, dernier = 0, les autres entre les deux (${n} joueurs).` : "En solo : tes points dépendent de ton score (1 pt maximum).";
     const moi = e.joueurs.find(j => j.id === session.id);
     const pret = moi && moi.aRepondu;
     $("#btn-pret").classList.toggle("cache", !!pret || spectateur);
@@ -443,6 +447,7 @@ function afficherMiniJeu(e) {
     const progres = duel ? texte => { const maintenant = Date.now(); clearTimeout(enAttente);
       if (maintenant - dernierEnvoi > 350) { dernierEnvoi = maintenant; post("mjprogres", { texte }).catch(() => {}); }
       else enAttente = setTimeout(() => { dernierEnvoi = Date.now(); post("mjprogres", { texte }).catch(() => {}); }, 350); } : null;
+    if (m.jeu === "dessin") { $("#mj-nom").textContent = t.emoji + " " + t.titre; DESSIN.demarrer(session.id, corps => post("dessin", corps).catch(() => {}), bip); return; }
     if (m.jeu === "morpion") { $("#mj-nom").textContent = t.emoji + " " + t.titre; MORPION.demarrer(session.id, corps => post("morpion", corps).catch(() => {}), bip); return; }
     if (m.jeu === "fl") { $("#mj-nom").textContent = t.emoji + " " + t.titre; FLECHES.demarrer(session.id, m.graine, corps => post("fl", corps).catch(() => {}), bip); return; }
     MiniJeux.demarrer(m.jeu, m.graine, m.debut - decalage, m.duree, fin, bip, progres);

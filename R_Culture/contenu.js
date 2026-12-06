@@ -35,7 +35,7 @@ const CATALOGUE = [
     ]
   },
   // nouvelles catégories (voir le dossier donnees/)
-  ...EXTRA.CATEGORIES.map(c => ({ id: c.id, nom: c.nom, desc: c.desc, extra: c, sous: c.sous.map(x => ({ id: x.id, nom: x.nom, desc: x.desc, n: x.n, defaut: x.defaut })) }))
+  ...EXTRA.CATEGORIES.map(c => ({ id: c.id, nom: c.nom, desc: c.desc, equipe: !!c.equipe, extra: c, sous: c.sous.map(x => ({ id: x.id, nom: x.nom, desc: x.desc, n: x.n, defaut: x.defaut })) }))
 ];
 
 // ======================================================================
@@ -706,7 +706,7 @@ async function octetsGalerie(id, i) {
 const listeGalerie = () => ANIMAUX.map(a => ({ id: a.id, nom: a.nom, rare: a.rare, choisi: choixImages[a.id] || 0 }));
 
 // ----- catalogue / réglages -----
-const catalogue = () => CATALOGUE.map(c => ({ id: c.id, nom: c.nom, desc: c.desc, sous: c.sous.map(s => ({ id: s.id, nom: s.nom, desc: s.desc, n: s.n, defaut: s.defaut })) }));
+const catalogue = () => CATALOGUE.map(c => ({ id: c.id, nom: c.nom, desc: c.desc, equipe: !!c.equipe, sous: c.sous.map(s => ({ id: s.id, nom: s.nom, desc: s.desc, n: s.n, defaut: s.defaut })) }));
 function validerChoix(choix) {
   const propre = {};
   for (const c of CATALOGUE) {

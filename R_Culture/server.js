@@ -117,6 +117,7 @@ function etatPublic(s) {
       const nom = id => { const x = s.joueurs.get(id); return x ? { id, nom: x.nom } : null; };
       e.minijeu = { jeu: el.minijeu, graine: el.graine, duree: MJ[el.minijeu].duree * 1000, debut: s.etat === "minijeu" ? s.debutMJ : null,
         duel: s.duellistes ? s.duellistes.map(nom).filter(Boolean) : null,
+        equipes: s.equipes ? s.equipes.map(q => ({ nom: q.nom, membres: q.membres.map(m => ({ id: m.id, nom: m.nom })) })) : null,
         progres: s.duellistes && s.progres ? s.duellistes.map(id => ({ id, ...(s.progres.get(id) || { texte: "…", v: 0 }) })) : null };
     }
     // aucune réponse ici : seulement la consigne et l'adresse du média (qui ne contient pas la réponse)
@@ -160,6 +161,12 @@ function envoyer(s, nom, e) {
   for (const c of s.clients) c.write(data);
 }
 
+// envoi ciblé : seulement à certains joueurs (le mot du dessin ne doit pas fuiter)
+function envoyerA(s, ids, nom, e) {
+  const data = "event: " + nom + "\ndata: " + JSON.stringify(e) + "\n\n";
+  for (const c of s.clients) if (ids.includes(c.jid)) c.write(data);
+}
+
 function demarrerManche(s) {
   clearTimeout(s.minuteur);
   s.manche++;
@@ -168,7 +175,16 @@ function demarrerManche(s) {
   const el = s.paquet[s.manche];
   s.revelation = null;
   if (el.minijeu) {                      // mini-jeu : écran d'explication, puis départ quand tout le monde a cliqué « OK »
-    s.duellistes = null;
+    s.duellistes = null; s.equipes = null;
+    if (el.equipe) {                     // équipe contre équipe : seulement avec un nombre pair de joueurs connectés
+      const co = actifs(s);
+      if (co.length >= 2 && co.length % 2 === 0) {
+        const m = co.map(j => ({ id: j.id, nom: j.nom, r: Math.random() })).sort((a, b) => a.r - b.r).map(({ id, nom }) => ({ id, nom }));
+        const h = m.length / 2;
+        s.equipes = [{ nom: "🔴 Équipe Rouge", membres: m.slice(0, h) }, { nom: "🔵 Équipe Bleue", membres: m.slice(h) }];
+      }
+      if ((!s.equipes || co.length < 4) && el.minijeu === "dessin") { s.equipes = null; return demarrerManche(s); }   // dessin : au moins 2 par équipe, sinon on passe la manche
+    }
     if (el.duel) {                       // duel : 2 joueurs connectés qui ont le moins duellé (au hasard à égalité)
       const co = actifs(s);
       if (co.length >= 2) {
@@ -247,7 +263,9 @@ function cloreListe(s, el) {
 const sec = n => (n / 1000).toFixed(2).replace(".", ",");
 const FL = require("./flserveur");
 const MOR = require("./morpionserveur");
+const DES = require("./dessinserveur");
 const MJ = {
+  dessin: { duree: DES.DUREE_MAX, mieux: "haut", unite: n => `${n} mot${n > 1 ? "s" : ""} trouvé${n > 1 ? "s" : ""}`, max: 100, solo: [3, 0] },
   paires: { duree: 70, mieux: "bas", unite: n => `${sec(n)} s`, max: 120000, min: 4000, solo: [20000, 50000] },
   morpion: { duree: MOR.DUREE_MAX, mieux: "haut", unite: n => `${n - 1} pt${n - 1 > 1 ? "s" : ""}`, max: 100, solo: [4, 0] },
   fl: { duree: FL.DUREE_MAX, mieux: "haut", unite: n => `${(n / 1000).toFixed(1).replace(".", ",")} s`, max: 130000, solo: [60000, 0] },
@@ -287,6 +305,7 @@ function lancerMiniJeu(s) {
   s.minuteur = setTimeout(() => cloreMiniJeu(s), 4000 + d + 6000);
   if (el.minijeu === "fl") demarrerFl(s, el);
   if (el.minijeu === "morpion") demarrerMorpion(s);
+  if (el.minijeu === "dessin") demarrerDessin(s);
   diffuser(s);
 }
 
@@ -306,6 +325,36 @@ function demarrerFl(s, el) {
     if (change) diffuser(s);
     if (g.fini && !fin) { fin = true; setTimeout(() => { clearInterval(s.flTimer); s.fl = null; for (const j of participants(s)) if (!s.rapports.has(j.id)) s.rapports.set(j.id, 1); verifierTousRapports(s); }, 2500); }
   }, 40);
+}
+
+// ---------- Dessin en équipe ----------
+function viderDessin(s, g) {
+  for (const o of g.sortie.splice(0)) {
+    if (o.id) envoyerA(s, [o.id], "dessin", o.data);
+    else { const e = g.eq[o.eq]; envoyerA(s, e.membres.map(m => m.id).filter(id => id !== o.sauf), "dessin", o.data); }
+  }
+}
+function demarrerDessin(s) {
+  clearInterval(s.desTimer);
+  s.des = DES.creer(s.equipes, s.debutMJ);
+  let fin = false;
+  s.desTimer = setInterval(() => {
+    const g = s.des;
+    if (!g || s.etat !== "minijeu" || salles.get(s.code) !== s) return clearInterval(s.desTimer);
+    if (!g.lance && Date.now() >= g.debut) DES.demarrer(g);
+    DES.maj(g);
+    viderDessin(s, g);
+    for (const e of g.eq) envoyerA(s, e.membres.map(m => m.id), "dessin", DES.etatEquipe(g, e));
+    if (g.fini && !fin) {
+      fin = true;
+      setTimeout(() => {
+        clearInterval(s.desTimer);
+        for (const [id, v] of DES.scores(g)) s.rapports.set(id, v);
+        s.des = null;
+        verifierTousRapports(s);
+      }, 1500);
+    }
+  }, 300);
 }
 
 // ---------- Morpion ----------
@@ -337,6 +386,7 @@ function cloreMiniJeu(s) {
   const valide = j => s.rapports.has(j.id) && (cfg.mieux === "bas" || s.rapports.get(j.id) > 0);
   const meilleur = (a, b) => cfg.mieux === "haut" ? a > b : a < b;
   const n = joueurs.length;
+  if (s.equipes) return cloreEquipes(s, el, cfg, valide, meilleur);
   if (s.duellistes) return cloreDuel(s, el, cfg, valide, meilleur);
   const resultats = joueurs.map(j => {
     const v = valide(j) ? s.rapports.get(j.id) : null;
@@ -354,6 +404,26 @@ function cloreMiniJeu(s) {
   const titre = !gagnants.length ? "Personne n'a marqué de points"
     : n === 1 ? "Ton score : " + gagnants[0].reponse
     : "🏆 " + gagnants.map(g => g.nom).join(" & ") + " — " + gagnants[0].reponse;
+  finaliserManche(s, el, resultats, titre);
+}
+
+// équipe contre équipe : on additionne les scores des membres ; chaque membre de l'équipe gagnante marque 1 pt (0,5 chacun si égalité)
+function cloreEquipes(s, el, cfg, valide, meilleur) {
+  const total = q => q.membres.reduce((n, m) => { const j = s.joueurs.get(m.id); return n + (j && valide(j) ? s.rapports.get(m.id) : cfg.mieux === "bas" ? cfg.max : 0); }, 0);
+  const [A, B] = s.equipes, ta = total(A), tb = total(B);
+  const gagnante = ta === tb ? null : (meilleur(ta, tb) ? A : B);
+  const affiche = (q, t) => el.minijeu === "dessin" ? cfg.unite(Math.round(t / q.membres.length)) : cfg.unite(t);
+  const resultats = [...s.joueurs.values()].map(j => {
+    const q = s.equipes.find(x => x.membres.some(m => m.id === j.id));
+    if (!q) return { id: j.id, nom: j.nom, reponse: "", points: 0, fautes: null, raison: "mj", rang: null, texte: "spectateur" };
+    const v = valide(j) ? s.rapports.get(j.id) : null;
+    const points = !gagnante ? 0.5 : q === gagnante ? 1 : 0;
+    return { id: j.id, nom: j.nom, reponse: v === null ? "" : cfg.unite(v), points, fautes: null, raison: "mj", rang: null,
+      texte: `${q.nom} : ${affiche(q, q === A ? ta : tb)} · ${!gagnante ? "égalité" : q === gagnante ? "victoire" : "défaite"}` };
+  });
+  for (const r of resultats) { const j = s.joueurs.get(r.id); j.score += r.points; j.derniersPoints = r.points; }
+  const titre = !gagnante ? `🤝 Égalité entre les deux équipes (${affiche(A, ta)})` : `🏆 ${gagnante.nom} gagne (${affiche(A, ta)} contre ${affiche(B, tb)})`;
+  s.equipes = null;
   finaliserManche(s, el, resultats, titre);
 }
 
@@ -443,7 +513,7 @@ async function api(req, res, url) {
     if (!j) return json(res, 403, { erreur: "Session invalide" });
     res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store", Connection: "keep-alive", "X-Accel-Buffering": "no" });
     res.write("retry: 2000\n\n");
-    s.clients.add(res); j.connexions++;
+    res.jid = j.id; s.clients.add(res); j.connexions++;
     diffuser(s);
     const ping = setInterval(() => res.write(": ping\n\n"), 20000);
     req.on("close", () => {
@@ -494,7 +564,9 @@ async function api(req, res, url) {
     if (!hote) return json(res, 403, { erreur: "Seul l'hôte peut lancer la partie." });
     if (s.etat !== "attente" && s.etat !== "fin") return json(res, 400, { erreur: "Partie déjà en cours." });
     s.reglages = lireReglages(corps, s.reglages);
-    if (!Object.keys(s.reglages.categories).length) return json(res, 400, { erreur: "Coche au moins une catégorie." });
+    const nbCo = actifs(s).length;
+    if (nbCo % 2 !== 0 || nbCo < 2) delete s.reglages.categories.equipes;       // équipes : nombre de joueurs pair uniquement
+    if (!Object.keys(s.reglages.categories).length) return json(res, 400, { erreur: nbCo % 2 ? "Les jeux d'équipe demandent un nombre pair de joueurs : choisis d'autres catégories." : "Coche au moins une catégorie." });
     s.etat = "preparation";
     diffuser(s);
     let paquet = [];
@@ -584,6 +656,11 @@ async function api(req, res, url) {
 
   if (route === "/api/fl") {
     if (s.etat === "minijeu" && s.fl) FL.entree(s.fl, j.id, { t: String(corps.t), n: corps.n });
+    return json(res, 200, { ok: true });
+  }
+
+  if (route === "/api/dessin") {
+    if (s.etat === "minijeu" && s.des) { DES.entree(s.des, j.id, corps); viderDessin(s, s.des); }
     return json(res, 200, { ok: true });
   }
 
