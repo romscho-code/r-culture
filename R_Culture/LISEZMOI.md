@@ -236,3 +236,7 @@ Dans le salon, le bouton **« Copier le lien d'invitation »** donne une adresse
   - **Dessin en équipe** (à partir de 4 joueurs) : un joueur dessine au trait noir (crayon, gomme, « tout effacer », « passer le mot »), ses coéquipiers proposent des mots ; à chaque mot trouvé, un autre joueur de l'équipe dessine. 2 minutes, l'équipe qui a fait deviner le plus de mots gagne. Le mot n'est envoyé qu'au dessinateur.
   - **Taupes**, **Calcul éclair** et **Frappe rapide** en équipe : on additionne les scores (ou les temps) de l'équipe.
   - L'équipe gagnante marque 1 point par joueur (0,5 chacun en cas d'égalité).
+
+## Version 9b
+- **Chasse au monstre** (Mini-jeux) : labyrinthe façon Pac-Man (nouveau labyrinthe à chaque partie, tunnel sur les côtés). Tous les joueurs y sont ; un monstre contrôlé par l'ordinateur les poursuit, de plus en plus vite, avec des **feintes** (« ? » : il fait mine de s'éloigner) puis des **ruées** (« !! » : il fonce), et il ne vise pas toujours le plus proche. Flèches ou ZQSD pour se déplacer, **Espace = sprint** (recharge 5 s). Touché = éliminé ; le survivant le plus longtemps gagne (75 s maximum).
+- **Le monstre, c'est un joueur** (Mini-jeux) : même labyrinthe, mais un joueur tiré au sort (il change à chaque manche) incarne le monstre (sprint par surprise, recharge 6 s). Les survivants sont classés au temps de survie ; le monstre marque d'autant plus qu'il attrape vite tout le monde. Seul, le monstre est l'ordinateur.

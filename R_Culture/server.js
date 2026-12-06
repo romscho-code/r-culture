@@ -117,6 +117,7 @@ function etatPublic(s) {
       const nom = id => { const x = s.joueurs.get(id); return x ? { id, nom: x.nom } : null; };
       e.minijeu = { jeu: el.minijeu, graine: el.graine, duree: MJ[el.minijeu].duree * 1000, debut: s.etat === "minijeu" ? s.debutMJ : null,
         duel: s.duellistes ? s.duellistes.map(nom).filter(Boolean) : null,
+        monstre: s.monstreId ? { id: s.monstreId, nom: (nom(s.monstreId) || {}).nom } : null,
         equipes: s.equipes ? s.equipes.map(q => ({ nom: q.nom, membres: q.membres.map(m => ({ id: m.id, nom: m.nom })) })) : null,
         progres: s.duellistes && s.progres ? s.duellistes.map(id => ({ id, ...(s.progres.get(id) || { texte: "…", v: 0 }) })) : null };
     }
@@ -175,7 +176,16 @@ function demarrerManche(s) {
   const el = s.paquet[s.manche];
   s.revelation = null;
   if (el.minijeu) {                      // mini-jeu : écran d'explication, puis départ quand tout le monde a cliqué « OK »
-    s.duellistes = null; s.equipes = null;
+    s.duellistes = null; s.equipes = null; s.monstreId = null;
+    if (el.minijeu === "chasse2") {       // un joueur incarne le monstre (celui qui l'a été le moins) ; seul, c'est l'ordinateur
+      const co = actifs(s);
+      if (co.length >= 2) {
+        s.nbMonstre = s.nbMonstre || new Map();
+        const nb = j => s.nbMonstre.get(j.id) || 0;
+        const m = co.map(j => [nb(j) + Math.random() * 0.9, j]).sort((a, b) => a[0] - b[0])[0][1];
+        s.monstreId = m.id; s.nbMonstre.set(m.id, nb(m) + 1);
+      }
+    }
     if (el.equipe) {                     // équipe contre équipe : seulement avec un nombre pair de joueurs connectés
       const co = actifs(s);
       if (co.length >= 2 && co.length % 2 === 0) {
@@ -264,7 +274,10 @@ const sec = n => (n / 1000).toFixed(2).replace(".", ",");
 const FL = require("./flserveur");
 const MOR = require("./morpionserveur");
 const DES = require("./dessinserveur");
+const CH = require("./chasseserveur");
 const MJ = {
+  chasse: { duree: CH.DUREE_MAX + 2, mieux: "haut", unite: n => `${(n / 1000).toFixed(1).replace(".", ",")} s`, max: 80000, solo: [50000, 0] },
+  chasse2: { duree: CH.DUREE_MAX + 2, mieux: "haut", unite: n => `${(n / 1000).toFixed(1).replace(".", ",")} s`, max: 80000, solo: [50000, 0] },
   dessin: { duree: DES.DUREE_MAX, mieux: "haut", unite: n => `${n} mot${n > 1 ? "s" : ""} trouvé${n > 1 ? "s" : ""}`, max: 100, solo: [3, 0] },
   paires: { duree: 70, mieux: "bas", unite: n => `${sec(n)} s`, max: 120000, min: 4000, solo: [20000, 50000] },
   morpion: { duree: MOR.DUREE_MAX, mieux: "haut", unite: n => `${n - 1} pt${n - 1 > 1 ? "s" : ""}`, max: 100, solo: [4, 0] },
@@ -306,6 +319,7 @@ function lancerMiniJeu(s) {
   if (el.minijeu === "fl") demarrerFl(s, el);
   if (el.minijeu === "morpion") demarrerMorpion(s);
   if (el.minijeu === "dessin") demarrerDessin(s);
+  if (el.minijeu === "chasse" || el.minijeu === "chasse2") demarrerChasse(s, el);
   diffuser(s);
 }
 
@@ -324,6 +338,33 @@ function demarrerFl(s, el) {
     envoyer(s, "fl", FL.instantane(g));
     if (change) diffuser(s);
     if (g.fini && !fin) { fin = true; setTimeout(() => { clearInterval(s.flTimer); s.fl = null; for (const j of participants(s)) if (!s.rapports.has(j.id)) s.rapports.set(j.id, 1); verifierTousRapports(s); }, 2500); }
+  }, 40);
+}
+
+// ---------- Chasse au monstre ----------
+function demarrerChasse(s, el) {
+  clearInterval(s.chTimer);
+  s.chasse = CH.creer(participants(s).map(j => ({ id: j.id, nom: j.nom })), s.monstreId, el.graine, s.debutMJ);
+  let prec = Date.now(), fin = false, n = 0;
+  s.chTimer = setInterval(() => {
+    const g = s.chasse;
+    if (!g || s.etat !== "minijeu" || salles.get(s.code) !== s) return clearInterval(s.chTimer);
+    const now = Date.now(), dt = (now - prec) / 1000; prec = now;
+    CH.maj(g, dt);
+    let change = false;
+    for (const p of g.nouveauxPris.splice(0)) { s.rapports.set(p.id, p.ms); change = true; }
+    envoyer(s, "chasse", CH.instantane(g, n++ % 25 === 0));
+    if (change) diffuser(s);
+    if (g.fini && !fin) {
+      fin = true;
+      setTimeout(() => {
+        clearInterval(s.chTimer);
+        for (const p of g.pl) if (!s.rapports.has(p.id)) s.rapports.set(p.id, Math.round(CH.DUREE_MAX * 1000));
+        if (g.mon.id) s.rapports.set(g.mon.id, 1);
+        s.chasse = null;
+        verifierTousRapports(s);
+      }, 2200);
+    }
   }, 40);
 }
 
@@ -386,6 +427,7 @@ function cloreMiniJeu(s) {
   const valide = j => s.rapports.has(j.id) && (cfg.mieux === "bas" || s.rapports.get(j.id) > 0);
   const meilleur = (a, b) => cfg.mieux === "haut" ? a > b : a < b;
   const n = joueurs.length;
+  if (s.monstreId && el.minijeu === "chasse2") return cloreMonstre(s, el, cfg);
   if (s.equipes) return cloreEquipes(s, el, cfg, valide, meilleur);
   if (s.duellistes) return cloreDuel(s, el, cfg, valide, meilleur);
   const resultats = joueurs.map(j => {
@@ -405,6 +447,28 @@ function cloreMiniJeu(s) {
     : n === 1 ? "Ton score : " + gagnants[0].reponse
     : "🏆 " + gagnants.map(g => g.nom).join(" & ") + " — " + gagnants[0].reponse;
   finaliserManche(s, el, resultats, titre);
+}
+
+// un joueur était le monstre : les survivants sont classés par temps de survie, le monstre marque d'autant plus qu'il a attrapé vite
+function cloreMonstre(s, el, cfg) {
+  const mid = s.monstreId, D = CH.DUREE_MAX * 1000;
+  const humains = [...s.joueurs.values()].filter(j => j.id !== mid && s.rapports.has(j.id));
+  const t = j => Math.min(D, s.rapports.get(j.id)), nh = humains.length;
+  const resultats = [...s.joueurs.values()].map(j => {
+    if (j.id === mid) {
+      const pts = nh ? Math.round(Math.max(0, 1 - humains.reduce((a, h) => a + t(h) / D, 0) / nh) * 100) / 100 : 0;
+      const pris = humains.filter(h => t(h) < D).length;
+      return { id: j.id, nom: j.nom, reponse: "👹 monstre", points: pts, fautes: null, raison: "mj", rang: null, texte: `Monstre : ${pris} / ${nh} joueur${nh > 1 ? "s" : ""} attrapé${pris > 1 ? "s" : ""}` };
+    }
+    if (!humains.includes(j)) return { id: j.id, nom: j.nom, reponse: "", points: 0, fautes: null, raison: "mj", rang: null, texte: "spectateur" };
+    const rang = 1 + humains.filter(o => t(o) > t(j)).length;
+    const points = nh > 1 ? Math.round(((nh - rang) / (nh - 1)) * 100) / 100 : Math.round(Math.min(1, t(j) / D) * 100) / 100;
+    return { id: j.id, nom: j.nom, reponse: cfg.unite(t(j)), points, fautes: null, raison: "mj", rang, texte: t(j) >= D ? "a survécu jusqu'au bout !" : "attrapé" };
+  });
+  for (const r of resultats) { const j = s.joueurs.get(r.id); j.score += r.points; j.derniersPoints = r.points; }
+  const nomM = (s.joueurs.get(mid) || {}).nom;
+  s.monstreId = null;
+  finaliserManche(s, el, resultats, `👹 Le monstre était ${nomM}`);
 }
 
 // équipe contre équipe : on additionne les scores des membres ; chaque membre de l'équipe gagnante marque 1 pt (0,5 chacun si égalité)
@@ -656,6 +720,11 @@ async function api(req, res, url) {
 
   if (route === "/api/fl") {
     if (s.etat === "minijeu" && s.fl) FL.entree(s.fl, j.id, { t: String(corps.t), n: corps.n });
+    return json(res, 200, { ok: true });
+  }
+
+  if (route === "/api/chasse") {
+    if (s.etat === "minijeu" && s.chasse) CH.entree(s.chasse, j.id, { d: String(corps.d || ""), s: !!corps.s });
     return json(res, 200, { ok: true });
   }
 

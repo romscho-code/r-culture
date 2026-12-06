@@ -59,6 +59,7 @@ function connecter() {
   if (source) source.close();
   source = new EventSource("/api/evenements?" + new URLSearchParams(session));
   source.onmessage = e => afficher(JSON.parse(e.data));
+  source.addEventListener("chasse", e => { if (typeof CHASSE !== "undefined") CHASSE.recevoir(JSON.parse(e.data)); });
   source.addEventListener("dessin", e => { if (typeof DESSIN !== "undefined") DESSIN.recevoir(JSON.parse(e.data)); });
   source.addEventListener("morpion", e => { if (typeof MORPION !== "undefined") MORPION.recevoir(JSON.parse(e.data)); });
   source.addEventListener("fl", e => { if (typeof FLECHES !== "undefined") FLECHES.recevoir(JSON.parse(e.data)); });
@@ -97,7 +98,7 @@ function afficher(e) {
   if (["question", "revelation", "pause"].includes(e.etat)) afficherJeu(e);
   else arreterChrono();
   if (["minijeu-intro", "minijeu"].includes(e.etat)) afficherMiniJeu(e);
-  else { if (typeof MiniJeux !== "undefined") MiniJeux.arreter(); if (typeof FLECHES !== "undefined") FLECHES.arreter(); if (typeof MORPION !== "undefined") MORPION.arreter(); if (typeof DESSIN !== "undefined") DESSIN.arreter(); }
+  else { if (typeof MiniJeux !== "undefined") MiniJeux.arreter(); if (typeof FLECHES !== "undefined") FLECHES.arreter(); if (typeof MORPION !== "undefined") MORPION.arreter(); if (typeof DESSIN !== "undefined") DESSIN.arreter(); if (typeof CHASSE !== "undefined") CHASSE.arreter(); }
   if (e.etat === "correction") afficherCorrection(e, hote);
   if (e.etat === "fin") afficherFin(e, hote);
 }
@@ -384,6 +385,8 @@ const MJ_TEXTES = {
   chaine: { emoji: "⚡", titre: "Cibles en chaîne", regles: "15 cibles apparaissent l'une après l'autre : touche-les toutes le plus vite possible. Le chrono part dès la première. Le temps le plus bas gagne." },
   pile: { emoji: "⏱️", titre: "Pile à l'heure", regles: "3 essais. On te donne un temps (ex. 2,00 s) : clique sur Départ, puis sur Stop quand tu penses que ce temps est écoulé. Le chrono disparaît en cours de route ! L'écart total le plus petit gagne." },
   couleur: { emoji: "🎨", titre: "Mot-couleur", regles: "10 mots s'affichent (ex. « ROUGE » écrit en bleu). Clique sur le bouton de la COULEUR D'ÉCRITURE, pas sur le mot lu. Une erreur = +1,5 s. Le temps le plus bas gagne." },
+  chasse: { emoji: "👻", titre: "Chasse au monstre", regles: "Tous les joueurs sont dans le même labyrinthe, style Pac-Man. Un monstre contrôlé par l'ordinateur vous course : il accélère peu à peu, fait des feintes (point d'interrogation « ? » : il fait mine de partir) puis des ruées (« !! » : il fonce). Déplace-toi avec les flèches ou ZQSD (tu tournes aux croisements), Espace = sprint (recharge 5 s), et utilise les tunnels sur les côtés. Si le monstre te touche, tu es éliminé : le survivant le plus longtemps gagne." },
+  chasse2: { emoji: "👹", titre: "Le monstre, c'est un joueur", regles: "Même labyrinthe, mais le monstre est un joueur tiré au sort (il change à chaque manche) ! Les autres survivent le plus longtemps possible (flèches ou ZQSD, Espace = sprint). Le monstre accélère peu à peu et peut faire des sprints par surprise (Espace, recharge 6 s) : il marque d'autant plus de points qu'il attrape vite tout le monde. Les survivants sont classés par temps de survie." },
   dessin: { emoji: "🎨", titre: "Dessin en équipe", regles: "Dans chaque équipe, un joueur dessine le mot secret au trait noir (gomme et « tout effacer » possibles, interdit d'écrire des lettres !) et ses coéquipiers tapent leurs propositions. Dès qu'un mot est trouvé, un autre joueur de l'équipe devient dessinateur et un nouveau mot arrive. Tu peux passer un mot trop difficile. Après 2 minutes, l'équipe qui a fait deviner le plus de mots gagne." },
   morpion: { emoji: "❌", titre: "Morpion", regles: "3 parties de morpion, chacune contre un autre joueur (un robot 🤖 si tu es seul ou en nombre impair). Clique une case (ou touche 1 à 9) : tu as 6 secondes par coup, sinon un coup est joué au hasard. Aligne 3 symboles : victoire = 2 points, match nul = 1 point. Le plus de points gagne." },
   paires: { emoji: "🃏", titre: "Paires", regles: "12 cartes face cachée (6 paires d'émojis). Clique deux cartes : si elles sont identiques elles restent visibles, sinon elles se retournent. Retrouve les 6 paires le plus vite possible. Chaque erreur ajoute 1 seconde. Même jeu pour tous les joueurs." },
@@ -400,12 +403,13 @@ function afficherMiniJeu(e) {
   const spectateur = !!duel && !duel.some(d => d.id === session.id);
   const nomsDuel = duel ? `⚔️ ${duel[0].nom}  contre  ${duel[1].nom}` : "";
   if (e.etat === "minijeu-intro") {
-    mjLance = false; MiniJeux.arreter(); FLECHES.arreter(); MORPION.arreter(); DESSIN.arreter();
+    mjLance = false; MiniJeux.arreter(); FLECHES.arreter(); MORPION.arreter(); DESSIN.arreter(); CHASSE.arreter();
     $("#mj-intro").classList.remove("cache"); $("#mj-jeu").classList.add("cache"); $("#mj-fini").classList.add("cache");
     $("#mj-etiq").textContent = (duel ? "Duel" : "Mini-jeu") + ` · manche ${e.manche} / ${e.totalManches}`;
     $("#mj-titre").textContent = t.titre; $("#mj-emoji").textContent = t.emoji; $("#mj-regles").textContent = t.regles;
     const eqs = m.equipes;
-    $("#mj-points").textContent = eqs ? `${eqs[0].nom} (${eqs[0].membres.map(x => x.nom).join(", ")}) contre ${eqs[1].nom} (${eqs[1].membres.map(x => x.nom).join(", ")}) — l'équipe gagnante marque 1 point par joueur (0,5 en cas d'égalité).` : duel ? `${nomsDuel} — le gagnant vole 1 point au perdant !${spectateur ? " Tu regardes ce duel." : ""}` : n > 1 ? `Classement : 1er = 1 pt, dernier = 0, les autres entre les deux (${n} joueurs).` : "En solo : tes points dépendent de ton score (1 pt maximum).";
+    const mon = m.monstre;
+    $("#mj-points").textContent = mon ? `👹 Le monstre de cette manche : ${mon.nom}${mon.id === session.id ? " (c'est toi !)" : ""}. Survivants : classement au temps de survie ; monstre : points selon la vitesse à laquelle il attrape tout le monde.` : eqs ? `${eqs[0].nom} (${eqs[0].membres.map(x => x.nom).join(", ")}) contre ${eqs[1].nom} (${eqs[1].membres.map(x => x.nom).join(", ")}) — l'équipe gagnante marque 1 point par joueur (0,5 en cas d'égalité).` : duel ? `${nomsDuel} — le gagnant vole 1 point au perdant !${spectateur ? " Tu regardes ce duel." : ""}` : n > 1 ? `Classement : 1er = 1 pt, dernier = 0, les autres entre les deux (${n} joueurs).` : "En solo : tes points dépendent de ton score (1 pt maximum).";
     const moi = e.joueurs.find(j => j.id === session.id);
     const pret = moi && moi.aRepondu;
     $("#btn-pret").classList.toggle("cache", !!pret || spectateur);
@@ -447,6 +451,7 @@ function afficherMiniJeu(e) {
     const progres = duel ? texte => { const maintenant = Date.now(); clearTimeout(enAttente);
       if (maintenant - dernierEnvoi > 350) { dernierEnvoi = maintenant; post("mjprogres", { texte }).catch(() => {}); }
       else enAttente = setTimeout(() => { dernierEnvoi = Date.now(); post("mjprogres", { texte }).catch(() => {}); }, 350); } : null;
+    if (m.jeu === "chasse" || m.jeu === "chasse2") { $("#mj-nom").textContent = t.emoji + " " + t.titre; CHASSE.demarrer(session.id, corps => post("chasse", corps).catch(() => {}), bip); return; }
     if (m.jeu === "dessin") { $("#mj-nom").textContent = t.emoji + " " + t.titre; DESSIN.demarrer(session.id, corps => post("dessin", corps).catch(() => {}), bip); return; }
     if (m.jeu === "morpion") { $("#mj-nom").textContent = t.emoji + " " + t.titre; MORPION.demarrer(session.id, corps => post("morpion", corps).catch(() => {}), bip); return; }
     if (m.jeu === "fl") { $("#mj-nom").textContent = t.emoji + " " + t.titre; FLECHES.demarrer(session.id, m.graine, corps => post("fl", corps).catch(() => {}), bip); return; }
