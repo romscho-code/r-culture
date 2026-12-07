@@ -387,3 +387,42 @@ kbd{font:600 12px "Segoe UI",system-ui;background:#fff;border:1px solid var(--tr
 .mj-sym{position:absolute;font-size:30px;transform:translate(-50%,-50%)}
 .mj-code-histo{margin-top:14px;display:flex;flex-direction:column;gap:6px;align-items:center}
 .mj-code-ligne{font-size:26px;font-weight:700;letter-spacing:.08em;color:#e2e8f0}
+
+/* ---------- habillage v2 : logo, fond, cartes, boutons ---------- */
+:root{--accent:#3b4fe0;--accent-fonce:#2b3bb8;--accent-pale:#eceffe;--ombre:0 1px 2px #1c1f2610,0 8px 24px -8px #1c1f2622}
+body{background:radial-gradient(1200px 500px at 85% -10%,#dfe6ff 0,#0000 60%),radial-gradient(900px 400px at -5% 110%,#fde9c4 0,#0000 60%),var(--fond);background-attachment:fixed}
+.barre{background:linear-gradient(90deg,#fffdf8,#f4f6ff);border-bottom:1px solid #dfe3f5;box-shadow:0 2px 14px #3b4fe014;position:sticky;top:0;z-index:20}
+.logo{display:flex;align-items:center;gap:12px;font-size:28px}
+.logo-img{width:42px;height:42px;filter:drop-shadow(0 4px 6px #3b4fe055);transition:transform .3s}
+.logo:hover .logo-img{transform:rotate(-8deg) scale(1.08)}
+.logo-mot{font-weight:900;letter-spacing:-.03em;background:linear-gradient(90deg,#1f2a6b,#3b4fe0 55%,#9333ea);-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo-mot b{font-weight:900}
+.logo-mot i{font-style:normal;color:#f59e0b;-webkit-text-fill-color:#f59e0b;animation:clignote 1.6s steps(2) infinite}
+@keyframes clignote{50%{opacity:.25}}
+.barre-info{background:#fff;border:1px solid #dfe3f5;border-radius:99px;padding:4px 14px;font-weight:600}
+.barre-info:empty{display:none}
+.btn{background:linear-gradient(180deg,#4a5df0,#3345d6);box-shadow:0 4px 12px -2px #3b4fe066;transition:transform .12s,box-shadow .12s,filter .12s}
+.btn:hover:not(:disabled){background:linear-gradient(180deg,#4a5df0,#3345d6);filter:brightness(1.08);transform:translateY(-2px);box-shadow:0 8px 18px -4px #3b4fe088}
+.btn.sec{background:linear-gradient(180deg,#2b2f3b,#1c1f26);box-shadow:0 4px 12px -2px #1c1f2655}
+.accueil h1{font-size:52px;background:linear-gradient(90deg,#1c1f26,#3b4fe0 70%,#9333ea);-webkit-background-clip:text;background-clip:text;color:transparent}
+.carte-accueil,.categorie,.options,.bloc{box-shadow:var(--ombre)}
+.carte-accueil{border-radius:20px}
+.bloc{background:#fff;transition:transform .15s,box-shadow .15s}
+.bloc:hover{transform:translateY(-3px)}
+.bareme{background:linear-gradient(160deg,#1c1f26,#2b2f6b);box-shadow:var(--ombre)}
+.categorie{transition:transform .15s,border-color .15s,box-shadow .15s}
+.categorie:hover{transform:translateY(-2px)}
+.categorie.active{border-color:var(--accent);box-shadow:0 0 0 3px #3b4fe01f,var(--ombre)}
+.sous-cat{transition:background .12s}
+.cote{background:linear-gradient(180deg,#fffdf8,#f7f8ff)}
+.joueurs li{box-shadow:0 1px 2px #1c1f2610;transition:transform .12s}
+.joueurs li:hover{transform:translateX(2px)}
+.joueurs li:nth-child(1) .rang{color:#d4a017}.joueurs li:nth-child(2) .rang{color:#8a94a6}.joueurs li:nth-child(3) .rang{color:#b4713a}
+.gros-code{background:linear-gradient(90deg,#3b4fe0,#9333ea);-webkit-background-clip:text;background-clip:text;color:transparent}
+.cadre-media{box-shadow:var(--ombre);border-radius:20px}
+.jauge{height:10px}.jauge div{background:linear-gradient(90deg,#3b4fe0,#9333ea)}.jauge.urgent div{background:linear-gradient(90deg,#f59e0b,#d23c32)}
+.badge{background:linear-gradient(90deg,#1c1f26,#3b4fe0)}
+.mj-scene{box-shadow:var(--ombre)}
+input{transition:border-color .15s,box-shadow .15s}input:focus{box-shadow:0 0 0 4px #3b4fe01f}
+.vue{animation:apparait .25s ease-out}
+@keyframes apparait{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}

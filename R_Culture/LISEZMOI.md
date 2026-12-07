@@ -261,3 +261,7 @@ Dans le salon, le bouton **« Copier le lien d'invitation »** donne une adresse
 
 ## Version 9g
 - Nouveau mini-jeu **Bluffer de l'année** (style Liar's Bar) : cartes As/Roi/Dame/Joker + carte de la mort, revolver 1/3 → 1/2 → 1/1, robots si moins de 3 joueurs.
+
+## Version 9h
+- Bluffer : table de poker avec joueurs autour, cartes, revolver animé, bannières (MENTEUR, BANG, carte de la mort).
+- Nouveau logo (logo.svg, favicon.svg) et habillage du site (fond, boutons, cartes, titres en dégradé).
