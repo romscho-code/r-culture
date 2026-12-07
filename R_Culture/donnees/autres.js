@@ -74,6 +74,39 @@ Quelle particule de l'atome a une charge négative ? | électron ; l'électron
 Quel est le nom de la plus petite unité de la vie ? | cellule ; la cellule
 Quel est le nom du pigment vert des plantes ? | chlorophylle ; la chlorophylle
 Quel est le nom du grand mouvement des plaques à la surface de la Terre ? | tectonique des plaques ; tectonique
+Quelle planète est la plus chaude du système solaire ? | Vénus ; Venus
+Combien de chromosomes l'être humain a-t-il ? | 46 ; quarante-six
+Quel est le plus grand organe du corps humain ? | peau ; la peau
+Quel est le gaz le plus abondant dans l'atmosphère terrestre ? | azote ; l'azote ; diazote
+Quelle est la formule chimique du sel de cuisine ? | NaCl
+Comment appelle-t-on le passage de l'état liquide à l'état gazeux ? | vaporisation ; évaporation ; ébullition
+Comment appelle-t-on le passage de l'état solide à l'état liquide ? | fusion ; la fusion
+Quelle est l'unité de mesure de la force ? | newton ; le newton
+Quelle est l'unité de mesure de la fréquence ? | hertz ; le hertz ; Hz
+Quelle est l'unité de mesure de la résistance électrique ? | ohm ; l'ohm
+Quelle est l'unité de mesure de l'énergie ? | joule ; le joule
+Quelle est la vitesse de la lumière, environ, en km/s ? | 300000 ; 300 000
+Quel scientifique a découvert la pénicilline ? | Alexander Fleming ; Fleming
+Quel scientifique est à l'origine de la théorie de l'évolution par sélection naturelle ? | Charles Darwin ; Darwin
+Quel est le plus petit os du corps humain ? | étrier ; l'étrier
+Quelle partie de l'œil permet de faire la mise au point ? | cristallin ; le cristallin
+Quel est le nom de la molécule qui porte l'information génétique ? | ADN ; l'ADN
+Quelle planète a le plus de lunes connues, avec Jupiter ? | Saturne
+Quel est le nom de la plus grande lune de Jupiter ? | Ganymède ; Ganymede
+Comment s'appelle l'étoile la plus proche de la Terre ? | Soleil ; le Soleil
+Quel est le métal liquide à température ambiante ? | mercure ; le mercure
+Quel est l'élément chimique de symbole O ? | oxygène ; l'oxygène
+Quel est l'élément chimique le plus léger ? | hydrogène ; l'hydrogène
+Quel est le pH de l'eau pure ? | 7 ; sept
+Quel animal marin possède trois cœurs ? | pieuvre ; la pieuvre ; poulpe
+Quelle est la durée d'une rotation de la Terre sur elle-même ? | 24 heures ; 24 h ; un jour ; 24
+Combien de temps la lumière du Soleil met-elle pour atteindre la Terre, environ ? | 8 minutes ; 8 min ; 8
+Comment appelle-t-on un animal qui ne mange que des plantes ? | herbivore ; un herbivore
+Comment appelle-t-on un animal qui mange de tout ? | omnivore ; un omnivore
+Quelle vitamine obtient-on grâce au soleil ? | vitamine D ; D
+Quelle est la couche de gaz qui nous protège des UV ? | couche d'ozone ; ozone ; l'ozone
+Quel organe produit l'insuline ? | pancréas ; le pancréas
+Quel est le nom de la force qui nous attire vers le sol ? | gravité ; la gravité ; pesanteur ; gravitation
 `;
 
 const SPORT = `
@@ -133,6 +166,34 @@ Quelle équipe a gagné le plus de titres de champion de France de football ? | 
 Combien de manches faut-il gagner pour remporter un match de tennis masculin en Grand Chelem ? | 3 ; trois
 Quel sport pratique-t-on sur un tatami ? | judo ; karaté
 Dans quel sport utilise-t-on un guidon, des pédales et une selle ? | cyclisme ; vélo
+Combien de joueurs y a-t-il dans une équipe de rugby à XV sur le terrain ? | 15 ; quinze
+Combien de joueurs y a-t-il dans une équipe de handball sur le terrain ? | 7 ; sept
+Combien de joueurs y a-t-il dans une équipe de volley-ball sur le terrain ? | 6 ; six
+Combien de points vaut un essai au rugby ? | 5 ; cinq
+Combien de sets faut-il gagner pour remporter un match de tennis masculin en Grand Chelem ? | 3 ; trois
+Dans quelle ville se trouve le stade Roland-Garros ? | Paris
+Sur quelle surface se joue Roland-Garros ? | terre battue ; la terre battue
+Sur quelle surface se joue Wimbledon ? | gazon ; le gazon ; herbe
+Quelle est la distance d'un marathon, en km ? | 42,195 ; 42 ; 42.195
+Combien de mètres mesure une piscine olympique ? | 50 ; 50 m ; cinquante
+Quel pays a organisé les Jeux olympiques de 2016 ? | Brésil ; le Brésil
+Quelle ville a accueilli les Jeux olympiques de 2024 ? | Paris
+Quel pays a gagné la Coupe du monde de football 2022 ? | Argentine ; l'Argentine
+Quel pays a gagné la Coupe du monde de football 2018 ? | France ; la France
+Quel est le surnom de l'équipe de France de football ? | Les Bleus ; Bleus
+Quelle est la couleur du maillot du leader du Tour de France ? | jaune ; le jaune
+Quel sport pratique Teddy Riner ? | judo ; le judo
+Quel sport pratique Tony Parker ? | basket ; le basket ; basketball
+Quel sport pratique Usain Bolt ? | athlétisme ; sprint ; course ; course à pied
+Quel sport utilise un « birdie » ou un « par » ? | golf ; le golf
+Combien de trous compte un parcours de golf standard ? | 18 ; dix-huit
+Comment s'appelle le but marqué au basket derrière la ligne à 3 points, combien vaut-il ? | 3 ; trois
+Combien de temps dure un match de basket NBA, en minutes ? | 48 ; quarante-huit
+Dans quel sport marque-t-on un « ace » ? | tennis ; le tennis
+Dans quel sport pratique-t-on le « slam dunk » ? | basket ; le basket ; basketball
+Dans quel sport peut-on être « hors-jeu » avec une balle ovale ? | rugby ; le rugby
+Quelle est la forme du ballon de rugby ? | ovale ; ovoïde ; ellipse
+Quel est le sport national du Japon, avec les sumos ? | sumo ; le sumo
 `;
 
 const JEUX = `
@@ -185,6 +246,30 @@ Dans The Last of Us, comment s'appelle la jeune fille que Joel doit protéger ? 
 Dans Overwatch, quel est le nom du héros cyborg ninja ? | Genji
 Dans League of Legends, comment s'appelle la carte principale du jeu ? | Faille de l'invocateur ; la Faille de l'invocateur ; Summoner's Rift
 Dans Assassin's Creed, comment s'appelle la confrérie rivale des Templiers ? | Assassins ; les Assassins ; confrérie des Assassins
+Comment s'appelle la princesse que Mario sauve souvent ? | Peach ; princesse Peach
+Comment s'appelle le héros de la série Zelda ? | Link
+Comment s'appelle la princesse de Zelda ? | Zelda
+Quel jeu consiste à construire avec des blocs dans un monde cubique ? | Minecraft
+Comment s'appelle le « Pokémon » électrique jaune ? | Pikachu
+Combien de Pokémon y avait-il dans la première génération ? | 151
+Quel est le nom du jeu de tir où des équipes de 100 joueurs se battent sur une île, créé par Epic Games ? | Fortnite
+Dans Among Us, comment appelle-t-on les imposteurs ? | imposteurs ; imposteur ; les imposteurs
+Quel est le nom de la console portable de Nintendo sortie en 1989 ? | Game Boy ; Gameboy
+Quelle console de Sony est sortie en 1994 ? | PlayStation ; PS1 ; PlayStation 1
+Quelle entreprise a créé la Xbox ? | Microsoft
+Quel jeu de Valve se joue avec un « portail » ? | Portal
+Quel est le nom du jeu de rôle de Blizzard avec des orcs et des humains ? | World of Warcraft ; Warcraft ; WoW
+Dans Tetris, comment s'appellent les pièces ? | tétriminos ; tetriminos ; tétrimino
+Quelle est la mascotte de Sega, hérisson ? | Sonic
+Comment s'appelle le gorille qui lance des tonneaux dans les jeux Nintendo ? | Donkey Kong
+Comment s'appelle la tortue ennemie de Mario, roi des Koopas ? | Bowser
+Quel jeu de Mojang met en scène des « creepers » ? | Minecraft
+Quel est le nom du village dans « Animal Crossing » dont vous êtes le maire ? | votre village ; village
+Dans quel jeu incarne-t-on Master Chief ? | Halo
+Dans quel jeu vidéo doit-on « attraper les tous » ? | Pokémon ; Pokemon
+Comment s'appelle le personnage principal de la saga « Assassin's Creed » dans le premier jeu ? | Altaïr ; Altair
+Dans quel jeu y a-t-il des « Creeper », « Enderman » et « Ender Dragon » ? | Minecraft
+Comment s'appelle la mascotte de la PlayStation dans les années 90 (un marsupial) ? | Crash Bandicoot ; Crash
 `;
 
 module.exports = { SCIENCES, SPORT, JEUX };

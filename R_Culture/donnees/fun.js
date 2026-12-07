@@ -64,6 +64,29 @@ Vrai ou faux : un triangle équilatéral a trois côtés égaux. | ${V}
 Vrai ou faux : 0 est un nombre pair. | ${V}
 Vrai ou faux : 51 est un nombre premier. | ${F}
 Vrai ou faux : le pi vaut exactement 3,14. | ${F}
+Vrai ou faux : le miel ne se périme jamais. | vrai ; v | faux ; f
+Vrai ou faux : la foudre ne frappe jamais deux fois au même endroit. | faux ; f | vrai ; v
+Vrai ou faux : les tomates sont botaniquement des fruits. | vrai ; v | faux ; f
+Vrai ou faux : l'Everest est la montagne la plus haute mesurée depuis le centre de la Terre. | faux ; f | vrai ; v
+Vrai ou faux : un caméléon change de couleur surtout pour se camoufler. | faux ; f | vrai ; v
+Vrai ou faux : les baleines sont des poissons. | faux ; f | vrai ; v
+Vrai ou faux : les chauves-souris sont aveugles. | faux ; f | vrai ; v
+Vrai ou faux : la Lune est plus petite que Mercure. | faux ; f | vrai ; v
+Vrai ou faux : l'eau chaude gèle parfois plus vite que l'eau froide. | vrai ; v | faux ; f
+Vrai ou faux : les autruches enfoncent leur tête dans le sable quand elles ont peur. | faux ; f | vrai ; v
+Vrai ou faux : Cléopâtre vivait plus près de nous dans le temps que de la construction de la grande pyramide. | vrai ; v | faux ; f
+Vrai ou faux : le cœur d'une crevette se trouve dans sa tête. | vrai ; v | faux ; f
+Vrai ou faux : le Sahara est le plus grand désert du monde, toutes catégories. | faux ; f | vrai ; v
+Vrai ou faux : on perd la majeure partie de sa chaleur corporelle par la tête. | faux ; f | vrai ; v
+Vrai ou faux : les vaches ont quatre estomacs. | faux ; f | vrai ; v
+Vrai ou faux : il y a plus de 8 planètes visibles à l'œil nu depuis la Terre. | faux ; f | vrai ; v
+Vrai ou faux : le verre est un liquide qui coule très lentement. | faux ; f | vrai ; v
+Vrai ou faux : l'Australie est plus large que la Lune. | vrai ; v | faux ; f
+Vrai ou faux : Paris est situé plus au nord que Montréal. | vrai ; v | faux ; f
+Vrai ou faux : les crocodiles existent depuis avant les dinosaures. | vrai ; v | faux ; f
+Vrai ou faux : Albert Einstein a échoué en mathématiques à l'école. | faux ; f | vrai ; v
+Vrai ou faux : le Canada compte plus de lacs que le reste du monde réuni. | vrai ; v | faux ; f
+Vrai ou faux : les escargots peuvent dormir pendant des années. | vrai ; v | faux ; f
 `;
 
 // Devinettes en émojis : réponse (alias)
@@ -122,6 +145,25 @@ const EMOJIS = `
 🧟🧠 : quelle créature ? | Zombie
 🐉🔥🏰 : quelle créature ? | Dragon
 🦄🌈 : quelle créature ? | Licorne
+🦇🧑 : quel super-héros ? | Batman
+🧙‍♂️💍 : quel film ou livre célèbre ? | Le Seigneur des anneaux ; Seigneur des anneaux
+⚡👓🧹 : quel héros ? | Harry Potter
+🦈🌊🎬 : quel film ? | Les Dents de la mer ; Dents de la mer
+👽📞🏠 : quel film ? | E.T. ; ET ; E.T. l'extraterrestre
+🐀👨‍🍳 : quel film d'animation ? | Ratatouille
+🤖🌱 : quel film d'animation (un robot sur une Terre abandonnée) ? | WALL-E ; Wall-E ; Wall E
+🐟🥅🔍 : quel film d'animation ? | Le Monde de Nemo ; Nemo
+🧞‍♂️🪔 : quel film Disney ? | Aladdin
+🥶⛄ : quel personnage de dessin animé ? | Olaf
+👸🐸 : quel conte ? | La Princesse et la Grenouille ; Princesse et la Grenouille
+🐷🐷🐷🐺🏠 : quel conte ? | Les Trois Petits Cochons ; Trois Petits Cochons
+🥾🐱 : quel conte ? | Le Chat botté ; Chat botté
+🎃👻🍬 : quelle fête ? | Halloween
+🎄🎅🎁 : quelle fête ? | Noël ; Noel
+🐰🥚🍫 : quelle fête ? | Pâques ; Paques
+🎆🥂🕛 : quelle fête ? | Nouvel An ; Nouvel an ; Réveillon ; Saint-Sylvestre
+🍕🏛️🇮🇹 : quelle ville ? | Rome
+🎡🕰️🇬🇧 : quelle ville ? | Londres
 `;
 
 const EXPRESSIONS = `
@@ -175,6 +217,20 @@ Complète : « Doux comme un … » | agneau
 Complète : « Être fier comme un … » | paon
 Complète : « Bavard comme une … » | pie
 Complète : « Haut comme trois … » | pommes
+Complète : « Les chiens aboient, la caravane … » | passe
+Complète : « À bon chat, bon … » | rat
+Complète : « Qui ne dit mot … » | consent
+Complète : « Loin des yeux, loin du … » | cœur ; coeur
+Complète : « Tout vient à point à qui sait … » | attendre
+Complète : « Rien ne sert de courir, il faut partir à … » | point
+Complète : « Un tiens vaut mieux que deux tu l'… » | auras
+Complète : « C'est en forgeant qu'on devient … » | forgeron
+Que signifie « poser un lapin » ? | on ne vient pas ; ne pas venir ; ne pas se présenter
+Que signifie « avoir un chat dans la gorge » ? | être enroué ; être enroué ; avoir la voix cassée ; avoir la voix enrouée
+Que signifie « casser les pieds » à quelqu'un ? | l'ennuyer ; ennuyer ; embêter ; déranger
+Que signifie « tomber dans les pommes » ? | s'évanouir ; évanouir ; perdre connaissance
+Que signifie « coûter les yeux de la tête » ? | être très cher ; très cher ; coûter très cher
+Que signifie « se mettre en boule » ? | se fâcher ; être en colère ; s'énerver
 `;
 
 // mots à mélanger (anagrammes générés automatiquement)

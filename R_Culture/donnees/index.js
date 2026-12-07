@@ -298,6 +298,7 @@ const TETES = {
   ordre: { nom: "Ordre croissant", type: "Casse-têtes · Ordre croissant", detail: "Ordre croissant : cliquer les nombres de 1 à 16 dans l'ordre", desc: "Clique les nombres de 1 à 16, dispersés dans une grille, dans l'ordre." },
   comparer: { nom: "Le plus grand résultat", type: "Casse-têtes · Le plus grand", detail: "Le plus grand résultat : choisir le calcul qui donne le plus grand nombre (10 duels de calculs)", desc: "Deux calculs s'affichent : clique celui dont le résultat est le plus grand (10 fois)." },
   compte: { nom: "Compte vite", type: "Casse-têtes · Compte vite", detail: "Compte vite : compter un symbole dans un nuage affiché 2,5 s", desc: "Un nuage de symboles s'affiche 2,5 s : combien y a-t-il d'un symbole donné ? (6 fois)" },
+  labyrinthe: { nom: "Labyrinthe", type: "Casse-têtes · Labyrinthe", detail: "Labyrinthe : rejoindre la sortie le plus vite possible", desc: "Même labyrinthe pour tous : trouve le chemin le plus vite possible jusqu'au drapeau 🏁." },
   code: { nom: "Code secret", type: "Casse-têtes · Code secret", detail: "Code secret : trouver un code à 3 chiffres avec des indices (Mastermind)", desc: "Trouve le code secret à 3 chiffres grâce aux indices ● et ○ (type Mastermind)." }
 };
 Object.assign(MINIJEUX, TETES);

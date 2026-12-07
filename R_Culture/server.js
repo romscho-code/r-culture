@@ -267,6 +267,7 @@ const MJ = {
   ordre: { duree: 70, mieux: "bas", unite: n => `${sec(n)} s`, max: 110000, min: 2500, solo: [25000, 50000] },
   comparer: { duree: 70, mieux: "bas", unite: n => `${sec(n)} s`, max: 110000, min: 2500, solo: [15000, 40000] },
   compte: { duree: 80, mieux: "bas", unite: n => `${sec(n)} s`, max: 130000, min: 2500, solo: [25000, 60000] },
+  labyrinthe: { duree: 90, mieux: "bas", unite: n => `${sec(n)} s`, max: 330000, min: 4000, solo: [20000, 90000] },
   code: { duree: 100, mieux: "bas", unite: n => `${sec(n)} s`, max: 170000, min: 2500, solo: [25000, 80000] },
   paires: { duree: 70, mieux: "bas", unite: n => `${sec(n)} s`, max: 120000, min: 4000, solo: [20000, 50000] },
   morpion: { duree: MOR.DUREE_MAX, mieux: "haut", unite: n => `${n - 1} pt${n - 1 > 1 ? "s" : ""}`, max: 100, solo: [4, 0] },

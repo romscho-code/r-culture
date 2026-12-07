@@ -20,6 +20,11 @@ Quelle est la couleur du Soleil vu depuis l'espace ? | blanc ; blanche | jaune ;
 Quel pays d'Europe boit le plus de bière par habitant ? | Tchéquie ; République tchèque ; Tchequie | Allemagne ; Irlande ; Belgique | Environ 140 litres par habitant et par an en Tchéquie.
 Combien de temps un poisson rouge se souvient-il ? | plusieurs mois ; des mois ; des mois ; plusieurs semaines | 3 secondes ; trois secondes ; quelques secondes | Les poissons rouges se souviennent de plusieurs mois.
 Quel pays possède le plus de pyramides au monde ? | Soudan ; le Soudan | Égypte ; l'Égypte ; Mexique | Le Soudan (royaume de Koush) en compte plus que l'Égypte.
+Qui est la première personne à avoir atteint le pôle Sud en 1911 ? | Roald Amundsen ; Amundsen | Robert Scott ; Scott ; Shackleton | Amundsen est arrivé devant Scott de quelques semaines.
+Qui a peint la « Joconde » ? | Léonard de Vinci ; Vinci ; de Vinci | Michel-Ange ; Raphaël ; Picasso | Léonard de Vinci, vers 1503-1519.
+Qui est le premier humain dans l'espace en 1961 ? | Youri Gagarine ; Gagarine | Neil Armstrong ; Armstrong ; Buzz Aldrin | Gagarine, à bord de Vostok 1, le 12 avril 1961.
+Qui a inventé le téléphone (brevet de 1876) ? | Alexander Graham Bell ; Bell | Thomas Edison ; Edison ; Tesla | Bell a déposé le brevet en 1876.
+Qui a été la première femme à voler en solitaire au-dessus de l'Atlantique ? | Amelia Earhart ; Earhart | Jacqueline Auriol ; Bessie Coleman ; Hélène Boucher | Amelia Earhart, en 1932.
 `;
 
 const EVIDENCES = `
@@ -47,5 +52,7 @@ Quelle planète est la plus chaude du système solaire ? | Vénus | Mercure | V�
 Quel est l'animal terrestre le plus rapide ? | guépard ; le guépard | lion ; le lion ; cheval ; le cheval ; autruche | Le guépard atteint plus de 100 km/h.
 Combien de cœurs possède une pieuvre ? | 3 ; trois | 1 ; un ; 2 ; deux | Trois cœurs : deux pour les branchies, un pour le corps.
 Quelle est la couleur d'un ours polaire sous son pelage ? | noir ; noire | blanc ; blanche | La peau de l'ours polaire est noire ; ses poils sont transparents.
+Quelle est la capitale de la Côte d'Ivoire ? | Yamoussoukro | Abidjan | Abidjan est la plus grande ville, Yamoussoukro est la capitale politique.
+Quelle est la capitale de l'Afrique du Sud administrative ? | Pretoria | Johannesburg ; Le Cap | Pretoria est la capitale administrative.
 `;
 module.exports = { CLICHES, EVIDENCES };

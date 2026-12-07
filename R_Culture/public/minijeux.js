@@ -14,7 +14,7 @@ const MiniJeux = (() => {
   const MOTS = ("maison jardin soleil voiture chemin fenêtre lumière montagne rivière orange banane fromage chocolat bateau avion train vélo école livre cahier stylo crayon table chaise lampe miroir tapis porte escalier cuisine salon chambre garage voisin ami famille enfant parent village ville pays océan plage sable vague nuage orage neige hiver printemps été automne forêt arbre feuille fleur oiseau cheval chien chat souris lapin renard loup ours poisson tortue serpent étoile lune planète fusée robot ordinateur clavier écran musique guitare piano tambour chanson danse théâtre cinéma voyage valise billet musée château pirate trésor dragon chevalier magicien sorcière aventure mystère courage vitesse énergie silence couleur rouge bleu vert jaune violet blanc noir gris rapide lent grand petit joyeux calme fort léger lourd chaud froid doux sucré salé pomme poire fraise cerise citron melon tomate carotte salade soupe gâteau bonbon pain beurre lait café thé jus eau glace feu terre air vent pluie arc-en-ciel horloge minute seconde matin midi soir nuit semaine mois année demain hier toujours jamais parfois souvent ensemble équipe victoire défi record partie joueur manette niveau score bonus").split(" ");
 
   const s2 = v => (v / 1000).toFixed(2).replace(".", ",");
-  const libelle = (jeu, v) => jeu === "corde" ? `${v} coups` : jeu === "taupes" ? `${v} taupe${v > 1 ? "s" : ""}` : jeu === "simon" ? `niveau ${v}` : ["calcul", "paires", "suite", "intrus", "anagramme", "ordre", "comparer", "compte", "code"].includes(jeu) ? `${s2(v)} s` : jeu === "pile" ? `écart total ${s2(v)} s` : ["cible", "chaine", "couleur"].includes(jeu) ? `${s2(v)} s` : jeu === "frappe" ? `${v} mot${v > 1 ? "s" : ""}` : jeu === "asteroides" ? `${(v / 1000).toFixed(1).replace(".", ",")} s de survie` : `${(v / 1000).toFixed(2).replace(".", ",")} s au total`;
+  const libelle = (jeu, v) => jeu === "corde" ? `${v} coups` : jeu === "taupes" ? `${v} taupe${v > 1 ? "s" : ""}` : jeu === "simon" ? `niveau ${v}` : ["calcul", "paires", "suite", "intrus", "anagramme", "ordre", "comparer", "compte", "code", "labyrinthe"].includes(jeu) ? `${s2(v)} s` : jeu === "pile" ? `écart total ${s2(v)} s` : ["cible", "chaine", "couleur"].includes(jeu) ? `${s2(v)} s` : jeu === "frappe" ? `${v} mot${v > 1 ? "s" : ""}` : jeu === "asteroides" ? `${(v / 1000).toFixed(1).replace(".", ",")} s de survie` : `${(v / 1000).toFixed(2).replace(".", ",")} s au total`;
 
   function arreter() { if (actif) { actif.arreter(); actif = null; } }
 
@@ -30,7 +30,7 @@ const MiniJeux = (() => {
     const arreterTout = () => { mort = true; cancelAnimationFrame(raf); clearInterval(iv); clearTimeout(fin); nettoyages.forEach(f => f()); deco.classList.add("cache"); };
     actif = { arreter: () => { arreterTout(); } };
 
-    const jeux = { corde, frappe, asteroides, duel, cible, chaine, pile, couleur, taupes, simon, calcul, paires, suite, intrus, anagramme, ordre, comparer, compte, code };
+    const jeux = { corde, frappe, asteroides, duel, cible, chaine, pile, couleur, taupes, simon, calcul, paires, suite, intrus, anagramme, ordre, comparer, compte, code, labyrinthe };
     deco.classList.remove("cache");
     let dernier = null;
     iv = setInterval(() => {
@@ -599,6 +599,63 @@ const MiniJeux = (() => {
     };
     info(); champ.focus();
     c.minuteur(() => { if (c.vivant()) c.terminer(performance.now() - t0 + essais * 3000 + 30000); });
+  }
+
+  // ---------- labyrinthe : même labyrinthe pour tous, de l'entrée (vert) à la sortie (drapeau), le plus vite possible ----------
+  function labyrinthe(c) {
+    const r = c.rng, CW = 20, CH = 13, T = 40;
+    const m = Array.from({ length: CH }, () => Array(CW).fill(0));                 // bits : 1 haut, 2 droite, 4 bas, 8 gauche = passages ouverts
+    const D = [[0, -1, 1, 4], [1, 0, 2, 8], [0, 1, 4, 1], [-1, 0, 8, 2]], vu = Array.from({ length: CH }, () => Array(CW).fill(false)), pile = [[0, 0]]; vu[0][0] = true;
+    while (pile.length) {
+      const [x, y] = pile[pile.length - 1], v = D.filter(([dx, dy]) => x + dx >= 0 && y + dy >= 0 && x + dx < CW && y + dy < CH && !vu[y + dy][x + dx]);
+      if (!v.length) { pile.pop(); continue; }
+      const [dx, dy, a, b] = v[Math.floor(r() * v.length)]; m[y][x] |= a; m[y + dy][x + dx] |= b; vu[y + dy][x + dx] = true; pile.push([x + dx, y + dy]);
+    }
+    for (let i = 0; i < 14; i++) {                                                  // quelques murs en moins : plusieurs chemins possibles
+      const x = Math.floor(r() * (CW - 1)), y = Math.floor(r() * CH); if (!(m[y][x] & 2)) { m[y][x] |= 2; m[y][x + 1] |= 8; }
+    }
+    const cv = document.createElement("canvas"); cv.width = CW * T + 20; cv.height = CH * T + 20; cv.style.cssText = "display:block;margin:6px auto;max-width:100%;border-radius:12px;background:#0b1026";
+    c.scene.append(cv); const g = cv.getContext("2d");
+    let px = 0, py = 0, pas = 0; const trace = new Set(["0,0"]), t0 = performance.now(), touches = new Set(), BUT = [CW - 1, CH - 1];
+    const dist = () => { const d = Array.from({ length: CH }, () => Array(CW).fill(-1)), f = [[BUT[0], BUT[1]]]; d[BUT[1]][BUT[0]] = 0;
+      for (let i = 0; i < f.length; i++) { const [x, y] = f[i]; for (const [dx, dy, a] of D) if ((m[y][x] & a) && d[y + dy][x + dx] < 0) { d[y + dy][x + dx] = d[y][x] + 1; f.push([x + dx, y + dy]); } }
+      return d[py][px]; };
+    function dessiner() {
+      g.clearRect(0, 0, cv.width, cv.height); g.save(); g.translate(10, 10);
+      for (const k of trace) { const [x, y] = k.split(",").map(Number); g.fillStyle = "rgba(96,165,250,.18)"; g.fillRect(x * T + 4, y * T + 4, T - 8, T - 8); }
+      g.fillStyle = "#16a34a55"; g.fillRect(4, 4, T - 8, T - 8);
+      g.font = (T - 12) + "px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("🏁", BUT[0] * T + T / 2, BUT[1] * T + T / 2 + 2);
+      g.strokeStyle = "#93c5fd"; g.lineWidth = 3; g.lineCap = "round"; g.beginPath();
+      for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) {
+        if (!(m[y][x] & 1)) { g.moveTo(x * T, y * T); g.lineTo((x + 1) * T, y * T); }
+        if (!(m[y][x] & 8)) { g.moveTo(x * T, y * T); g.lineTo(x * T, (y + 1) * T); }
+        if (y === CH - 1) { g.moveTo(x * T, (y + 1) * T); g.lineTo((x + 1) * T, (y + 1) * T); }
+        if (x === CW - 1) { g.moveTo((x + 1) * T, y * T); g.lineTo((x + 1) * T, (y + 1) * T); }
+      }
+      g.stroke();
+      g.fillStyle = "#facc15"; g.beginPath(); g.arc(px * T + T / 2, py * T + T / 2, T * 0.3, 0, 7); g.fill();
+      g.fillStyle = "#111"; g.beginPath(); g.arc(px * T + T / 2 - 5, py * T + T / 2 - 3, 2.5, 0, 7); g.arc(px * T + T / 2 + 5, py * T + T / 2 - 3, 2.5, 0, 7); g.fill();
+      g.restore();
+    }
+    function aller(i) {
+      const [dx, dy, a] = D[i]; if (!(m[py][px] & a)) return false;
+      px += dx; py += dy; pas++; trace.add(px + "," + py); c.bip && c.bip([[330 + (pas % 4) * 40, 0.025]], "triangle", 0.03);
+      if (px === BUT[0] && py === BUT[1]) { dessiner(); c.terminer(performance.now() - t0); }
+      return true;
+    }
+    const CODES = { ArrowUp: 0, KeyW: 0, KeyZ: 0, ArrowRight: 1, KeyD: 1, ArrowDown: 2, KeyS: 2, ArrowLeft: 3, KeyA: 3, KeyQ: 3 };
+    let derniereDir = -1, tPas = 0;
+    c.ecoute(document, "keydown", ev => { if (ev.code in CODES) { ev.preventDefault(); const i = CODES[ev.code]; touches.delete(i); touches.add(i); derniereDir = i; tPas = 0; } });
+    c.ecoute(document, "keyup", ev => { if (ev.code in CODES) { touches.delete(CODES[ev.code]); } });
+    let prec = performance.now();
+    const boucle = () => {
+      if (!c.vivant()) return; const now = performance.now(), dt = now - prec; prec = now;
+      if (touches.size) { tPas -= dt; if (tPas <= 0) { const i = touches.has(derniereDir) ? derniereDir : [...touches].pop(); if (aller(i)) tPas = 85; else tPas = 0; } }
+      c.info.textContent = `Temps : ${((now - t0) / 1000).toFixed(1).replace(".", ",")} s · pas : ${pas}`;
+      dessiner(); if (c.vivant()) c.raf(boucle);
+    };
+    c.info.textContent = "Flèches / ZQSD : va de la case verte au drapeau 🏁 le plus vite possible"; dessiner(); c.raf(boucle);
+    c.minuteur(() => { if (c.vivant()) c.terminer(performance.now() - t0 + dist() * 1500); });
   }
 
   return { demarrer, arreter, libelle };

@@ -275,3 +275,7 @@ Dans le salon, le bouton **« Copier le lien d'invitation »** donne une adresse
 - Nouvelle catégorie **Énigmes du Père Fouras** (49 énigmes, charades, pièges de logique) : donnees/fouras.js.
 
 - Chasse : seconde tenue de survivant (longue robe blanche, bonnet de couleur).
+
+## Version 9j
+- Nouveau mini-jeu **Labyrinthe** (casse-têtes) : même labyrinthe pour tous, le plus rapide gagne.
+- Environ 120 questions en plus (sciences, sport, jeux vidéo, vrai/faux, émojis, expressions, clichés, fausses évidences).
