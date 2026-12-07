@@ -258,3 +258,6 @@ Dans le salon, le bouton **« Copier le lien d'invitation »** donne une adresse
 ## Version 9f
 - Chasse au monstre : touche **E** = capacité (délai 20 s). Les joueurs poursuivis deviennent invisibles 2 s ; le monstre-joueur traverse les murs 3 s. L'ordinateur, quand sa cible disparaît, va à la dernière case où il l'a vue, puis rôde (plus de blocage).
 - Environ 230 nouvelles questions (maths, français, histoire, géographie, culture).
+
+## Version 9g
+- Nouveau mini-jeu **Bluffer de l'année** (style Liar's Bar) : cartes As/Roi/Dame/Joker + carte de la mort, revolver 1/3 → 1/2 → 1/1, robots si moins de 3 joueurs.

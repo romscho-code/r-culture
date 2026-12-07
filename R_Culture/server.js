@@ -255,7 +255,9 @@ const FL = require("./flserveur");
 const MOR = require("./morpionserveur");
 const DES = require("./dessinserveur");
 const CH = require("./chasseserveur");
+const BL = require("./blufferserveur");
 const MJ = {
+  bluffer: { duree: BL.DUREE_MAX, mieux: "haut", unite: n => n % 10 === 0 ? "éliminé" : "survivant", max: 100000, solo: [33, 0] },
   chasse: { duree: CH.DUREE_MAX + 2, mieux: "haut", unite: n => `${(n / 1000).toFixed(1).replace(".", ",")} s`, max: 80000, solo: [50000, 0] },
   chasse2: { duree: CH.DUREE_MAX + 2, mieux: "haut", unite: n => `${(n / 1000).toFixed(1).replace(".", ",")} s`, max: 80000, solo: [50000, 0] },
   dessin: { duree: DES.DUREE_MAX, mieux: "haut", unite: n => `${n} mot${n > 1 ? "s" : ""} trouvé${n > 1 ? "s" : ""}`, max: 100, solo: [3, 0] },
@@ -305,6 +307,7 @@ function lancerMiniJeu(s) {
   s.minuteur = setTimeout(() => cloreMiniJeu(s), 4000 + d + 6000);
   if (el.minijeu === "fl") demarrerFl(s, el);
   if (el.minijeu === "morpion") demarrerMorpion(s);
+  if (el.minijeu === "bluffer") demarrerBluffer(s);
   if (el.minijeu === "dessin") demarrerDessin(s);
   if (el.minijeu === "chasse" || el.minijeu === "chasse2") demarrerChasse(s, el);
   diffuser(s);
@@ -389,6 +392,30 @@ function demarrerDessin(s) {
       }, 1500);
     }
   }, 300);
+}
+
+// ---------- Bluffer de l'année ----------
+function demarrerBluffer(s) {
+  clearInterval(s.blTimer);
+  const g = s.bl = BL.creer(participants(s).map(j => ({ id: j.id, nom: j.nom })), s.debutMJ);
+  let fin = false, vu = -1, dernier = 0;
+  s.blTimer = setInterval(() => {
+    if (s.bl !== g || s.etat !== "minijeu" || salles.get(s.code) !== s) return clearInterval(s.blTimer);
+    const now = Date.now(); BL.maj(g, now);
+    if (g.v !== vu || now - dernier > 1000) {
+      vu = g.v; dernier = now;
+      for (const id of s.joueurs.keys()) envoyerA(s, [id], "bluffer", BL.instantane(g, id));
+    }
+    if (g.fini && !fin) {
+      fin = true;
+      setTimeout(() => {
+        clearInterval(s.blTimer);
+        for (const [id, v] of BL.scores(g)) s.rapports.set(id, v);
+        s.bl = null;
+        verifierTousRapports(s);
+      }, 4500);
+    }
+  }, 250);
 }
 
 // ---------- Morpion ----------
@@ -693,6 +720,11 @@ async function api(req, res, url) {
 
   if (route === "/api/dessin") {
     if (s.etat === "minijeu" && s.des) { DES.entree(s.des, j.id, corps); viderDessin(s, s.des); }
+    return json(res, 200, { ok: true });
+  }
+
+  if (route === "/api/bluffer") {
+    if (s.etat === "minijeu" && s.bl) { BL.entree(s.bl, j.id, corps); }
     return json(res, 200, { ok: true });
   }
 

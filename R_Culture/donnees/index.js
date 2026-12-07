@@ -219,6 +219,7 @@ const MINIJEUX = {
   morpion: { nom: "Morpion", type: "Mini-jeux · Morpion", detail: "Morpion : 3 parties, victoire = 2 pts, nul = 1 pt", desc: "3 parties de morpion contre d'autres joueurs (ou un robot si on est en nombre impair)." },
   chasse: { nom: "Chasse au monstre", type: "Mini-jeux · Chasse au monstre", detail: "Chasse au monstre : survivre le plus longtemps dans le labyrinthe", desc: "Style Pac-Man : un monstre de plus en plus rapide (avec feintes et ruées) te course dans un labyrinthe." },
   chasse2: { nom: "Chasse au monstre (un joueur = le monstre)", type: "Mini-jeux · Monstre joueur", detail: "Monstre joueur : un joueur incarne le monstre, les autres survivent", desc: "Un des joueurs devient le monstre et traque les autres dans le labyrinthe (il change à chaque manche)." },
+  bluffer: { nom: "Bluffer de l'année", type: "Mini-jeux · Bluffer", detail: "Bluffer de l'année : mentir, démasquer et survivre au revolver", desc: "Inspiré de Liar's Bar : pose des cartes en mentant si besoin, démasque les menteurs… et survis au revolver." },
   paires: { nom: "Paires", type: "Mini-jeux · Paires", detail: "Paires : retrouver les 6 paires de cartes le plus vite possible", desc: "Memory : retrouve les 6 paires de cartes le plus vite possible (erreur = +1 s)." },
   fl: { nom: "Fuis la lave", type: "Mini-jeux · Fuis la lave", detail: "Fuis la lave : le dernier à tomber dans la lave gagne", desc: "Tape vite les flèches affichées, sinon ton personnage descend vers la lave (de plus en plus vite)." },
   asteroides: { nom: "Survie astéroïdes", type: "Mini-jeux · Survie astéroïdes", detail: "Survie astéroïdes : le vaisseau qui tient le plus longtemps gagne", desc: "Esquive les astéroïdes le plus longtemps possible." },
@@ -278,7 +279,7 @@ CATEGORIES.push({
 });
 CATEGORIES.push({
   id: "minijeux", nom: "Mini-jeux", desc: "Parties rapides à jouer ensemble : le classement donne les points (solo ou à plusieurs).",
-  sous: ["frappe", "asteroides", "fl", "chasse", "chasse2", "paires", "morpion", "duel"].map(k => [k, MINIJEUX[k]]).map(([id, m]) => ({ id, nom: m.nom, desc: m.desc, defaut: true, n: 12, fabrique: () => [elementsMiniJeu(id)] }))
+  sous: ["frappe", "asteroides", "fl", "chasse", "chasse2", "paires", "morpion", "bluffer", "duel"].map(k => [k, MINIJEUX[k]]).map(([id, m]) => ({ id, nom: m.nom, desc: m.desc, defaut: true, n: 12, fabrique: () => [elementsMiniJeu(id)] }))
 });
 
 // ---------- casse-têtes : se jouent contre la montre, chaque erreur ajoute des secondes ----------

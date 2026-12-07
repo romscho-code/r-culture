@@ -59,6 +59,7 @@ function connecter() {
   if (source) source.close();
   source = new EventSource("/api/evenements?" + new URLSearchParams(session));
   source.onmessage = e => afficher(JSON.parse(e.data));
+  source.addEventListener("bluffer", e => { if (typeof BLUFFER !== "undefined") BLUFFER.recevoir(JSON.parse(e.data)); });
   source.addEventListener("chasse", e => { if (typeof CHASSE !== "undefined") CHASSE.recevoir(JSON.parse(e.data)); });
   source.addEventListener("dessin", e => { if (typeof DESSIN !== "undefined") DESSIN.recevoir(JSON.parse(e.data)); });
   source.addEventListener("morpion", e => { if (typeof MORPION !== "undefined") MORPION.recevoir(JSON.parse(e.data)); });
@@ -97,7 +98,7 @@ function afficher(e) {
   if (["question", "revelation", "pause"].includes(e.etat)) afficherJeu(e);
   else arreterChrono();
   if (["minijeu-intro", "minijeu"].includes(e.etat)) afficherMiniJeu(e);
-  else { if (typeof MiniJeux !== "undefined") MiniJeux.arreter(); if (typeof FLECHES !== "undefined") FLECHES.arreter(); if (typeof MORPION !== "undefined") MORPION.arreter(); if (typeof DESSIN !== "undefined") DESSIN.arreter(); if (typeof CHASSE !== "undefined") CHASSE.arreter(); }
+  else { if (typeof MiniJeux !== "undefined") MiniJeux.arreter(); if (typeof FLECHES !== "undefined") FLECHES.arreter(); if (typeof MORPION !== "undefined") MORPION.arreter(); if (typeof DESSIN !== "undefined") DESSIN.arreter(); if (typeof CHASSE !== "undefined") CHASSE.arreter(); if (typeof BLUFFER !== "undefined") BLUFFER.arreter(); }
   if (e.etat === "correction") afficherCorrection(e, hote);
   if (e.etat === "fin") afficherFin(e, hote);
 }
@@ -384,6 +385,7 @@ const MJ_TEXTES = {
   compte: { emoji: "👁️", titre: "Compte vite", regles: "Un nuage de symboles s'affiche pendant 2,5 secondes, puis disparaît : combien y avait-il d'un symbole donné ? Choisis la bonne réponse. 6 fois, erreur = +3 s." },
   code: { emoji: "🔐", titre: "Code secret", regles: "Un code secret de 3 chiffres DIFFÉRENTS (de 1 à 6) est caché. Propose un code : ● = bon chiffre bien placé, ○ = bon chiffre mal placé. Chaque essai ajoute 3 secondes : cherche malin !" },
   dessin: { emoji: "🎨", titre: "Dessin en équipe", regles: "Dans chaque équipe, un joueur dessine le mot secret au trait noir (gomme et « tout effacer » possibles, interdit d'écrire des lettres !) et ses coéquipiers tapent leurs propositions. Dès qu'un mot est trouvé, un autre joueur de l'équipe devient dessinateur et un nouveau mot arrive. Tu peux passer un mot trop difficile. Après 2 minutes, l'équipe qui a fait deviner le plus de mots gagne." },
+  bluffer: { emoji: "🔫", titre: "Bluffer de l'année", regles: "Inspiré de Liar's Bar. Chaque manche, une carte est tirée au sort (As, Roi ou Dame) : à ton tour, pose 1 à 3 cartes face cachée en prétendant que ce sont des cartes de ce type — tu peux mentir ! Le joueur suivant peut te croire (et poser à son tour) ou crier « Menteur ! » : les cartes sont retournées. Si tu mentais, tu tires sur toi avec le revolver ; sinon c'est lui qui tire. Le joker 🃏 compte pour n'importe quelle carte. La carte de la mort 💀 (noire) est toujours en jeu : si elle est retournée, tous les AUTRES joueurs doivent tirer, sur eux-mêmes ou sur un autre joueur (pas sur celui qui l'a posée). Revolver : 1 chance sur 3 de mourir au premier tir, puis 1 sur 2, puis 1 sur 1. Si tu n'as plus de cartes, tu dois crier « Menteur ! ». Le dernier survivant gagne. Seul ou en petit nombre, des robots complètent la table." },
   morpion: { emoji: "❌", titre: "Morpion", regles: "3 parties de morpion, chacune contre un autre joueur (un robot 🤖 si tu es seul ou en nombre impair). Clique une case (ou touche 1 à 9) : tu as 6 secondes par coup, sinon un coup est joué au hasard. Aligne 3 symboles : victoire = 2 points, match nul = 1 point. Le plus de points gagne." },
   paires: { emoji: "🃏", titre: "Paires", regles: "12 cartes face cachée (6 paires d'émojis). Clique deux cartes : si elles sont identiques elles restent visibles, sinon elles se retournent. Retrouve les 6 paires le plus vite possible. Chaque erreur ajoute 1 seconde. Même jeu pour tous les joueurs." },
   fl: { emoji: "🌋", titre: "Fuis la lave", regles: "Une flèche (↑ ↓ ← →) s'affiche : tape-la le plus vite possible, puis la suivante, et ainsi de suite. Chaque bonne flèche te fait remonter ; si tu es trop lent, ton personnage descend vers la lave, et ça va de plus en plus vite ! Une mauvaise touche te fait redescendre. Tu vois les autres joueurs à droite pour savoir où tu en es. Le dernier à tomber gagne ; tu es classé selon le temps tenu." },
@@ -399,7 +401,7 @@ function afficherMiniJeu(e) {
   const spectateur = !!duel && !duel.some(d => d.id === session.id);
   const nomsDuel = duel ? `⚔️ ${duel[0].nom}  contre  ${duel[1].nom}` : "";
   if (e.etat === "minijeu-intro") {
-    mjLance = false; MiniJeux.arreter(); FLECHES.arreter(); MORPION.arreter(); DESSIN.arreter(); CHASSE.arreter();
+    mjLance = false; MiniJeux.arreter(); FLECHES.arreter(); MORPION.arreter(); DESSIN.arreter(); CHASSE.arreter(); BLUFFER.arreter();
     $("#mj-intro").classList.remove("cache"); $("#mj-jeu").classList.add("cache"); $("#mj-fini").classList.add("cache");
     $("#mj-etiq").textContent = (duel ? "Duel" : "Mini-jeu") + ` · manche ${e.manche} / ${e.totalManches}`;
     $("#mj-titre").textContent = t.titre; $("#mj-emoji").textContent = t.emoji; $("#mj-regles").textContent = t.regles;
@@ -448,6 +450,7 @@ function afficherMiniJeu(e) {
       if (maintenant - dernierEnvoi > 350) { dernierEnvoi = maintenant; post("mjprogres", { texte }).catch(() => {}); }
       else enAttente = setTimeout(() => { dernierEnvoi = Date.now(); post("mjprogres", { texte }).catch(() => {}); }, 350); } : null;
     if (m.jeu === "chasse" || m.jeu === "chasse2") { $("#mj-nom").textContent = t.emoji + " " + t.titre; CHASSE.demarrer(session.id, corps => post("chasse", corps).catch(() => {}), bip); return; }
+    if (m.jeu === "bluffer") { $("#mj-nom").textContent = t.emoji + " " + t.titre; BLUFFER.demarrer(session.id, corps => post("bluffer", corps).catch(() => {}), bip); return; }
     if (m.jeu === "dessin") { $("#mj-nom").textContent = t.emoji + " " + t.titre; DESSIN.demarrer(session.id, corps => post("dessin", corps).catch(() => {}), bip); return; }
     if (m.jeu === "morpion") { $("#mj-nom").textContent = t.emoji + " " + t.titre; MORPION.demarrer(session.id, corps => post("morpion", corps).catch(() => {}), bip); return; }
     if (m.jeu === "fl") { $("#mj-nom").textContent = t.emoji + " " + t.titre; FLECHES.demarrer(session.id, m.graine, corps => post("fl", corps).catch(() => {}), bip); return; }
