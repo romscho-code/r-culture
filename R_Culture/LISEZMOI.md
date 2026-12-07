@@ -248,3 +248,9 @@ Dans le salon, le bouton **« Copier le lien d'invitation »** donne une adresse
 
 ## Version 9d
 - **Nouvelle catégorie « Casse-têtes »** (7 brain teasers contre la montre, le plus rapide avec le moins d'erreurs gagne) : Suite logique, Trouve l'intrus, Mots mélangés, Ordre croissant, Le plus grand résultat, Compte vite, Code secret (type Mastermind). Les suites, grilles et mots changent à chaque partie.
+
+## Version 9e
+- **Catégories** : « Réflexes » et « Casse-têtes » fusionnées en **« Réflexes et casse-têtes »** ; **Duels**, **Animaux** et **Films et séries** supprimés.
+- **Rotation des catégories** : dans une partie, une catégorie ne revient qu'après 2 autres catégories (1, 2, 3, 1… ; avec 2 catégories : 1, 2, 1, 2… ; l'ordre est aléatoire). Les mini-jeux n'apparaissent donc plus trop souvent.
+- **Questions retirées** : une question posée 2 fois (toutes parties confondues) disparaît, pour toutes les catégories de questions (drapeaux, personnes, scolaire, autres thèmes, pièges, estimation, listes, fun). Mini-jeux, réflexes/casse-têtes et équipes ne sont jamais retirés (mais jamais deux fois dans la même partie). Si tout le contenu choisi est retiré, la partie utilise quand même ce qui reste.
+- **Chasse au monstre plus réactive** : ton personnage réagit instantanément (prédiction locale), le serveur calcule 50 fois par seconde. Tu peux appuyer sur une direction à l'avance : le personnage la prend dès que le passage est libre ; la dernière touche pressée est celle qui compte.

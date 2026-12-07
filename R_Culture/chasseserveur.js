@@ -135,7 +135,7 @@ const r2 = v => Math.round(v * 100) / 100;
 function instantane(g, avecGrille) {
   return { t: Date.now(), phase: g.t < 0 ? "attente" : g.fini ? "fini" : "jeu", temps: r2(Math.max(0, Math.min(g.t, DUREE_MAX))), duree: DUREE_MAX,
     grille: avecGrille ? g.m : null,
-    monstre: { x: r2(g.mon.x), y: r2(g.mon.y), dx: g.mon.dx, dy: g.mon.dy, etat: g.mon.etat, humain: g.mon.humain, id: g.mon.id, nom: g.mon.nom, cd: r2(g.mon.cd), sprint: g.mon.sprint > 0 },
-    joueurs: g.pl.map(p => ({ id: p.id, nom: p.nom, num: p.num, x: r2(p.x), y: r2(p.y), dx: p.dx, dy: p.dy, pris: p.pris, tPris: p.tPris, cd: r2(p.cd), sprint: p.sprint > 0 })) };
+    monstre: { x: r2(g.mon.x), y: r2(g.mon.y), dx: g.mon.dx, dy: g.mon.dy, etat: g.mon.etat, humain: g.mon.humain, id: g.mon.id, nom: g.mon.nom, cd: r2(g.mon.cd), sprint: g.mon.sprint > 0, v: r2(vitesseMonstre(g) / (g.mon.humain && g.mon.sprint > 0 ? 1.5 : 1)) },
+    joueurs: g.pl.map(p => ({ id: p.id, nom: p.nom, num: p.num, x: r2(p.x), y: r2(p.y), dx: p.dx, dy: p.dy, pris: p.pris, tPris: p.tPris, cd: r2(p.cd), sprint: p.sprint > 0, v: vitesseJoueur })) };
 }
 module.exports = { creer, entree, maj, instantane, labyrinthe, avancer, bfs, DUREE_MAX, W, H };

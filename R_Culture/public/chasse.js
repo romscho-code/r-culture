@@ -12,18 +12,47 @@ const CHASSE = (() => {
     const g = cv.getContext("2d");
     let grille = null, etat = null, recu = 0, anim = 0, dernierSon = false;
     const aff = new Map();                       // id -> position affichée (lissée)
+    // ----- prédiction locale : mon personnage réagit tout de suite (mêmes règles de déplacement que le serveur) -----
+    let loc = null, tPrec = performance.now(), idMoi = null;
+    const libre = (x, y) => { x = ((x % W) + W) % W; return y >= 0 && y < H && grille[y][x] !== "#"; };
+    const dirVoulue = e => {
+      const cx = Math.floor(e.x), cy = Math.floor(e.y), [wx, wy] = e.want;
+      if ((wx || wy) && libre(cx + wx, cy + wy)) { e.dx = wx; e.dy = wy; }
+      else if (!(e.dx || e.dy) || !libre(cx + e.dx, cy + e.dy)) { e.dx = 0; e.dy = 0; }
+    };
+    const avancer = (e, dist) => {
+      let garde = 0;
+      while (dist > 1e-9 && garde++ < 20) {
+        if (!e.dx && !e.dy) { dirVoulue(e); if (!e.dx && !e.dy) return; }
+        const pos = e.dx ? e.x : e.y, d = e.dx || e.dy, centre = Math.floor(pos) + 0.5;
+        const aller = d > 0 ? (centre > pos + 1e-9 ? centre - pos : centre + 1 - pos) : (centre < pos - 1e-9 ? pos - centre : pos - (centre - 1));
+        if (dist < aller - 1e-9) { e.x += e.dx * dist; e.y += e.dy * dist; break; }
+        e.x += e.dx * aller; e.y += e.dy * aller; dist -= aller;
+        if (e.x < 0) e.x += W; if (e.x >= W) e.x -= W;
+        dirVoulue(e);
+      }
+      if (e.x < 0) e.x += W; if (e.x >= W) e.x -= W;
+    };
+    const DIRV = { u: [0, -1], d: [0, 1], l: [-1, 0], r: [1, 0] };
     const lisser = (id, x, y) => {
       let a = aff.get(id); if (!a) { a = { x, y }; aff.set(id, a); }
       let ddx = x - a.x; if (Math.abs(ddx) > W / 2) { a.x = x; ddx = 0; }              // passage par le tunnel
       if (Math.abs(y - a.y) > 3) a.y = y;
-      a.x += ddx * 0.45; a.y += (y - a.y) * 0.45; return a;
+      const k = 1 - Math.exp(-dtF * 22);
+      a.x += ddx * k; a.y += (y - a.y) * k; return a;
     };
     const touches = { ArrowUp: "u", KeyW: "u", ArrowDown: "d", KeyS: "d", ArrowLeft: "l", KeyA: "l", ArrowRight: "r", KeyD: "r" };
     let derniere = null;
     const kd = ev => {
-      if (ev.code === "Space") { ev.preventDefault(); if (!ev.repeat) post({ s: 1 }); return; }
+      if (ev.code === "Space") { ev.preventDefault(); if (!ev.repeat) { post({ s: 1 }); if (loc && loc.cd <= 0) { loc.sprint = loc.mon ? 0.8 : 0.7; loc.cd = loc.mon ? 6 : 5; } } return; }
       const d = touches[ev.code]; if (!d) return; ev.preventDefault();
-      if (d !== derniere || !ev.repeat) { derniere = d; post({ d }); }
+      if (d !== derniere || !ev.repeat) {
+        derniere = d; post({ d });
+        if (loc) {                                   // la dernière touche pressée est celle qui compte ; demi-tour immédiat
+          const v = DIRV[d]; loc.want = v;
+          if (loc.dx === -v[0] && loc.dy === -v[1] && (loc.dx || loc.dy)) { loc.dx = v[0]; loc.dy = v[1]; }
+        }
+      }
     };
     document.addEventListener("keydown", kd);
     $("#mj-info").textContent = "Flèches / ZQSD : te déplacer · Espace : sprint (recharge 5 s) · tunnel sur les côtés";
@@ -59,25 +88,33 @@ const CHASSE = (() => {
       else if (m.etat === "feinte") { g.fillStyle = "#f59e0b"; g.font = "bold 18px sans-serif"; g.textAlign = "center"; g.fillText("?", cx, cy - r - 6); }
       else if (m.etat === "ruee") { g.fillStyle = "#ef4444"; g.font = "bold 18px sans-serif"; g.textAlign = "center"; g.fillText("!!", cx, cy - r - 6); }
     }
-    let raf;
+    let raf, dtF = 0.016;
     function boucle() {
-      raf = requestAnimationFrame(boucle); anim += 0.016;
+      raf = requestAnimationFrame(boucle);
+      const maintenant = performance.now(); dtF = Math.min(0.05, (maintenant - tPrec) / 1000); tPrec = maintenant; anim += dtF;
+      if (loc && etat && grille) {                  // mon personnage avance localement, sans attendre le serveur
+        const base = loc.mon ? loc.vBase : loc.vBase;
+        if (loc.cd > 0) loc.cd = Math.max(0, loc.cd - dtF); if (loc.sprint > 0) loc.sprint = Math.max(0, loc.sprint - dtF);
+        avancer(loc, base * (loc.sprint > 0 || loc.sSrv ? 1.5 : 1) * dtF);
+      }
       if (!grille) { g.fillStyle = "#050816"; g.fillRect(0, 0, W * T, H * T); g.fillStyle = "#fff"; g.font = "20px sans-serif"; g.textAlign = "center"; g.fillText("Prépare-toi…", W * T / 2, H * T / 2); return; }
       dessinerGrille();
       if (!etat) return;
-      for (const p of etat.joueurs) {
-        const a = lisser(p.id, p.x, p.y);
+      for (let p of etat.joueurs) {
+        const a = (loc && !loc.mon && p.id === monId && !p.pris) ? { x: loc.x, y: loc.y } : lisser(p.id, p.x, p.y);
+        if (loc && !loc.mon && p.id === monId) { p = { ...p, dx: loc.dx, dy: loc.dy, sprint: p.sprint || loc.sprint > 0 }; }
         if (p.pris) { g.fillStyle = "rgba(148,163,184,.55)"; g.font = "bold 20px sans-serif"; g.textAlign = "center"; g.fillText("✖", a.x * T, a.y * T + 7); continue; }
         pacman(a.x, a.y, p.dx, p.dy, COULEURS[p.num % COULEURS.length], p.nom, p.id === monId, p.sprint);
       }
-      const am = lisser("monstre", etat.monstre.x, etat.monstre.y); monstre(am.x, am.y, etat.monstre);
+      const mi = loc && loc.mon ? { ...etat.monstre, dx: loc.dx, dy: loc.dy, sprint: etat.monstre.sprint || loc.sprint > 0 } : etat.monstre;
+      const am = loc && loc.mon ? { x: loc.x, y: loc.y } : lisser("monstre", etat.monstre.x, etat.monstre.y); monstre(am.x, am.y, mi);
       // bandeau
       const moi = etat.joueurs.find(p => p.id === monId), jeSuisMonstre = etat.monstre.id === monId;
       g.fillStyle = "rgba(2,6,23,.75)"; g.fillRect(0, 0, W * T, 26);
       g.fillStyle = "#fff"; g.font = "bold 15px sans-serif"; g.textAlign = "left";
       const vivants = etat.joueurs.filter(p => !p.pris).length;
       g.fillText(`⏱ ${Math.max(0, Math.ceil(etat.duree - etat.temps))} s   ·   survivants : ${vivants} / ${etat.joueurs.length}`, 8, 18);
-      const cd = jeSuisMonstre ? etat.monstre.cd : moi ? moi.cd : 0;
+      const cd = loc ? loc.cd : (jeSuisMonstre ? etat.monstre.cd : moi ? moi.cd : 0);
       g.textAlign = "right"; g.fillStyle = cd > 0 ? "#94a3b8" : "#4ade80";
       g.fillText(jeSuisMonstre ? (cd > 0 ? `Sprint dans ${cd.toFixed(1)} s` : "Sprint prêt (Espace) !") : moi ? (moi.pris ? "Tu as été attrapé… regarde la fin !" : cd > 0 ? `Sprint dans ${cd.toFixed(1)} s` : "Sprint prêt (Espace) !") : "", W * T - 8, 18);
       if (jeSuisMonstre && etat.phase === "jeu") { g.fillStyle = "rgba(168,85,247,.9)"; g.font = "bold 16px sans-serif"; g.textAlign = "center"; g.fillText("👹 Tu es le monstre : attrape-les tous !", W * T / 2, H * T - 10); }
@@ -85,7 +122,17 @@ const CHASSE = (() => {
       if (etat.phase === "fini") { g.fillStyle = "rgba(2,6,23,.6)"; g.fillRect(0, H * T / 2 - 30, W * T, 60); g.fillStyle = "#fff"; g.font = "bold 28px sans-serif"; g.textAlign = "center"; g.fillText(vivants ? "Les survivants ont tenu bon !" : "Le monstre a gagné !", W * T / 2, H * T / 2 + 10); }
     }
     raf = requestAnimationFrame(boucle);
-    actif = { recevoir(m) { if (m.grille) grille = m.grille; etat = m; recu = Date.now(); }, stop() { cancelAnimationFrame(raf); document.removeEventListener("keydown", kd); } };
+    function reconcilier(m) {
+      const jeSuisMonstre = m.monstre.id === monId, p = m.joueurs.find(x => x.id === monId);
+      const srv = jeSuisMonstre ? m.monstre : p;
+      if (!srv || (p && p.pris && !jeSuisMonstre) || m.phase === "attente") { loc = null; return; }
+      const base = srv.v;
+      if (!loc || loc.mon !== jeSuisMonstre) loc = { x: srv.x, y: srv.y, dx: srv.dx, dy: srv.dy, want: [0, 0], sprint: 0, cd: srv.cd, mon: jeSuisMonstre };
+      let ddx = Math.abs(srv.x - loc.x); if (ddx > W / 2) ddx = W - ddx;
+      if (Math.hypot(ddx, srv.y - loc.y) > 2.2) { loc.x = srv.x; loc.y = srv.y; loc.dx = srv.dx; loc.dy = srv.dy; }   // trop d'écart : on recale sur le serveur
+      loc.vBase = base; loc.sSrv = !!srv.sprint; if (srv.cd > loc.cd + 0.5) loc.cd = srv.cd;
+    }
+    actif = { recevoir(m) { if (m.grille) grille = m.grille; etat = m; recu = Date.now(); if (grille) reconcilier(m); }, stop() { cancelAnimationFrame(raf); document.removeEventListener("keydown", kd); } };
   }
   function recevoir(m) { if (actif) actif.recevoir(m); }
   function arreter() { if (actif) actif.stop(); actif = null; }

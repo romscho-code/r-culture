@@ -26,14 +26,6 @@ const CATALOGUE = [
       { id: "territoires", nom: "Territoires et dépendances", n: TERRITOIRES.length, defaut: false, desc: "Groenland, Hong Kong, Porto Rico…" }
     ]
   },
-  {
-    id: "animaux", nom: "Animaux", desc: "Photos et culture animale.",
-    sous: [
-      { id: "image", nom: "Image : animaux connus", n: CONNUS.length, defaut: true, desc: "Reconnais l'animal en photo" },
-      { id: "image-rares", nom: "Image : animaux rares", n: RARES.length, defaut: false, desc: "Okapi, axolotl, binturong, kakapo…" },
-      { id: "questions", nom: "Questions", n: null, defaut: true, desc: "Classe, régime, petit, cri, autre nom, culture générale" }
-    ]
-  },
   // nouvelles catégories (voir le dossier donnees/)
   ...EXTRA.CATEGORIES.map(c => ({ id: c.id, nom: c.nom, desc: c.desc, equipe: !!c.equipe, extra: c, sous: c.sous.map(x => ({ id: x.id, nom: x.nom, desc: x.desc, n: x.n, defaut: x.defaut })) }))
 ];
@@ -242,7 +234,6 @@ function questionsAnimaux() {
   return g;
 }
 const QUESTIONS_GROUPES = questionsAnimaux();
-CATALOGUE[1].sous.find(s => s.id === "questions").n = Object.values(QUESTIONS_GROUPES).reduce((n, l) => n + l.length, 0);
 
 // Pour une catégorie et ses sous-catégories cochées : liste de « sources », chacune = liste de groupes
 function sourcesDe(cat, sousIds) {
@@ -286,12 +277,12 @@ const auHasard = t => t[crypto.randomInt(t.length)];
 // - un élément dont le média est introuvable est remplacé par un autre
 async function construirePaquet(choixCategories, nombre, dejaVus = new Set()) {
   const construire = niveau => {             // 2 : évite les questions déjà vues ici et celles retirées ; 1 : seulement les retirées ; 0 : tout
-    const cats = [];
+    const cats = [];                         // chaque catégorie : tableau de sources, avec .id = identifiant de la catégorie
     for (const [cat, sous] of Object.entries(choixCategories || {})) {
       const sources = sourcesDe(cat, sous || [])
         .map(groupes => groupes.map(g => melanger(niveau === 2 ? g.filter(e => !dejaVus.has(e.cle) && !retiree(e)) : niveau === 1 ? g.filter(e => !retiree(e)) : g)))
         .filter(s => s.some(g => g.length));
-      if (sources.length) cats.push(sources);
+      if (sources.length) { sources.id = cat; cats.push(sources); }
     }
     return cats;
   };
@@ -300,31 +291,37 @@ async function construirePaquet(choixCategories, nombre, dejaVus = new Set()) {
   const voulu0 = nombre > 0 ? nombre : compter(toutes);
   let cats = construire(2);
   if (compter(cats) < voulu0) cats = construire(1);   // pas assez de questions neuves : on garde au moins les non-retirées
-  if (compter(cats) < voulu0) cats = toutes;          // et en dernier recours on repart de tout (pour ne jamais bloquer une partie)
+  if (compter(cats) === 0) cats = toutes;             // tout est retiré : en dernier recours on repart de tout (pour ne jamais bloquer une partie)
 
-  const reste = () => cats.some(c => c.some(s => s.some(g => g.length)));
-  const tirer = () => {
-    const c = auHasard(cats.filter(c => c.some(s => s.some(g => g.length))));
-    const s = auHasard(c.filter(s => s.some(g => g.length)));
-    return auHasard(s.filter(g => g.length)).pop();
-  };
+  const dispo = c => c.some(s => s.some(g => g.length));
+  const reste = () => cats.some(dispo);
   const groupes = new Set();
-  // une partie ne propose jamais deux fois le même mini-jeu (même en version duel/équipe) ni deux fois la même question
+  // une partie ne propose jamais deux fois le même mini-jeu (même en version équipe) ni deux fois la même question
   const identite = e => e.minijeu ? "jeu:" + e.minijeu : "q:" + String(e.consigne).trim().toLowerCase() + "|" + String(e.reponse || e.groupe).trim().toLowerCase();
+  const tirerDans = c => {                    // un élément de cette catégorie qui n'a pas déjà été pris
+    while (dispo(c)) {
+      const s = auHasard(c.filter(s => s.some(g => g.length)));
+      const e = auHasard(s.filter(g => g.length)).pop();
+      if (groupes.has(e.groupe) || groupes.has(identite(e))) continue;
+      return e;
+    }
+    return null;
+  };
   const voulu = Math.min(voulu0, compter(cats));
+  // rotation des catégories : une catégorie qui vient de passer ne revient qu'après 2 autres catégories (1,2,3,1… ; avec 2 catégories : 1,2,1,2…)
+  const ecart = Math.min(2, cats.length - 1), recents = [];
   const paquet = [];
   while (paquet.length < voulu && reste()) {
-    const lot = [];
-    while (lot.length < voulu - paquet.length && reste()) {
-      const e = tirer();
-      if (groupes.has(e.groupe) || groupes.has(identite(e))) continue;      // même sujet / même mini-jeu déjà pris : on passe
-      groupes.add(e.groupe); groupes.add(identite(e));
-      lot.push(e);
-    }
-    const ok = await Promise.all(lot.map(e => mediaDisponible(e.media, true)));
-    lot.forEach((e, i) => { if (ok[i]) paquet.push(e); else { groupes.delete(e.groupe); groupes.delete(identite(e)); } });
+    let eligibles = cats.filter(c => dispo(c) && !recents.slice(recents.length - ecart).includes(c.id));
+    if (ecart <= 0 || !eligibles.length) eligibles = cats.filter(dispo);
+    const c = auHasard(eligibles);
+    const e = tirerDans(c);
+    if (!e) continue;
+    if (!(await mediaDisponible(e.media, true))) continue;      // média introuvable : on passe
+    groupes.add(e.groupe); groupes.add(identite(e));
+    paquet.push({ ...e, cat: c.id }); recents.push(c.id);
   }
-  return melanger(paquet);
+  return paquet;
 }
 
 // ======================================================================

@@ -177,14 +177,6 @@ const CATEGORIES = [
     }))
   },
   {
-    id: "films", nom: "Films et séries", desc: "Questions sur les séries, films et dessins animés.",
-    sous: [
-      { id: "serie", nom: "Séries", desc: "Netflix, séries cultes, séries françaises", defaut: true, n: BANQUES.serie.length, fabrique: () => [elementsQuestions("serie", "Films · Séries", BANQUES.serie)] },
-      { id: "film", nom: "Films", desc: "Cinéma français et américain", defaut: true, n: BANQUES.film.length, fabrique: () => [elementsQuestions("film", "Films · Cinéma", BANQUES.film)] },
-      { id: "dessin", nom: "Dessins animés", desc: "Disney, Pixar, BD animées, cartoons", defaut: true, n: BANQUES.dessin.length, fabrique: () => [elementsQuestions("dessin", "Films · Dessin animé", BANQUES.dessin)] }
-    ]
-  },
-  {
     id: "scolaire", nom: "Matières scolaires", desc: "Maths, français, histoire, géographie, culture générale.",
     sous: [
       { id: "maths", nom: "Maths", desc: "Calcul mental, géométrie, vocabulaire", defaut: true, n: BANQUES.mathsMain.length + BANQUES.mathsAuto.length,
@@ -301,31 +293,8 @@ const TETES = {
 };
 Object.assign(MINIJEUX, TETES);
 CATEGORIES.push({
-  id: "tetes", nom: "Casse-têtes", desc: "Brain teasers contre la montre : logique, observation, mots, calcul… le plus rapide (avec le moins d'erreurs) gagne.",
-  sous: Object.entries(TETES).map(([id, m]) => ({ id, nom: m.nom, desc: m.desc, defaut: true, n: 12, fabrique: () => [elementsMiniJeu(id)] }))
-});
-
-CATEGORIES.push({
-  id: "reflexes", nom: "Réflexes", desc: "Épreuves de rapidité et de précision : le plus rapide / le plus précis gagne.",
-  sous: Object.entries(REFLEXES).map(([id, m]) => ({ id, nom: m.nom, desc: m.desc, defaut: true, n: 12, fabrique: () => [elementsMiniJeu(id)] }))
-});
-
-// ---------- duels : 2 joueurs s'affrontent, le gagnant vole 1 point au perdant ----------
-const DUELS = {
-  paires: { nom: "Duel de paires", type: "Duels · Paires", detail: "Duel de paires : le plus rapide à retrouver les paires", desc: "Même jeu de cartes pour les deux, le plus rapide l'emporte." },
-  morpion: { nom: "Duel de morpion", type: "Duels · Morpion", detail: "Duel de morpion : 3 parties face à face", desc: "3 parties de morpion face à face." },
-  duel: { nom: "Duel éclair", type: "Duels · Duel éclair", detail: "Duel éclair : le plus rapide au signal", desc: "Au signal, tire le plus vite : 5 manches." },
-  corde: { nom: "Tir à la corde", type: "Duels · Tir à la corde", detail: "Tir à la corde : le plus de coups en 10 secondes", desc: "Martèle Espace (ou clique) le plus de fois possible en 10 s." },
-  cible: { nom: "Duel de cibles", type: "Duels · Duel de cibles", detail: "Duel de cibles : le plus rapide sur 5 cibles", desc: "5 cibles à toucher, le plus rapide l'emporte." },
-  pile: { nom: "Duel de précision", type: "Duels · Duel de précision", detail: "Duel de précision : le plus proche du temps demandé", desc: "Stoppe le chrono au plus près du temps demandé." },
-  taupes: { nom: "Duel de taupes", type: "Duels · Duel de taupes", detail: "Duel de taupes : le plus de taupes touchées", desc: "Même taupes pour les deux, le plus de touches l'emporte." },
-  simon: { nom: "Duel Simon", type: "Duels · Duel Simon", detail: "Duel Simon : la plus longue suite mémorisée", desc: "Qui retient la plus longue suite de couleurs ?" },
-  calcul: { nom: "Duel de calcul", type: "Duels · Duel de calcul", detail: "Duel de calcul : 8 opérations, le plus rapide gagne", desc: "8 calculs de tête, le plus rapide l'emporte." },
-  couleur: { nom: "Duel mot-couleur", type: "Duels · Duel mot-couleur", detail: "Duel mot-couleur : la couleur d'écriture, vite et sans erreur", desc: "Clique la couleur d'écriture des mots, sans te tromper." }
-};
-CATEGORIES.push({
-  id: "duels", nom: "Duels", desc: "Deux joueurs s'affrontent devant les autres : le gagnant vole 1 point au perdant ! (seul : épreuve normale)",
-  sous: Object.entries(DUELS).map(([id, m]) => ({ id, nom: m.nom, desc: m.desc, defaut: true, n: 12, fabrique: () => [elementsMiniJeu(id, m, true)] }))
+  id: "reflexes", nom: "Réflexes et casse-têtes", desc: "Épreuves de rapidité, de précision et de logique contre la montre : le plus rapide (avec le moins d'erreurs) gagne.",
+  sous: Object.entries({ ...REFLEXES, ...TETES }).map(([id, m]) => ({ id, nom: m.nom, desc: m.desc, defaut: true, n: 12, fabrique: () => [elementsMiniJeu(id)] }))
 });
 
 // ---------- équipes : 2 équipes (rouge / bleue), seulement avec un nombre pair de joueurs ----------

@@ -40,23 +40,6 @@ const urlMedia = (s, m) => `/media/${s.code}/${m}?v=${s.partie}`;
 
 // ---------- état d'une salle ----------
 // évite qu'un même type de question ou de mini-jeu revienne tout de suite : un mini-jeu ne revient qu'après d'autres
-function espacer(paquet) {
-  const cle = e => e.minijeu ? (e.duel ? "d:" : "") + e.minijeu : null;
-  const nbMJ = new Set(paquet.map(cle).filter(Boolean)).size;
-  const fenetre = Math.max(0, Math.min(3, nbMJ - 1));
-  const reste = [...paquet], res = [], recents = [];
-  while (reste.length) {
-    const prec = res[res.length - 1];
-    const ok = e => (!prec || e.type !== prec.type) && (!e.minijeu || !recents.slice(-fenetre || undefined).includes(cle(e)) || !fenetre);
-    let k = reste.findIndex(ok);
-    if (k < 0) k = reste.findIndex(e => !prec || e.type !== prec.type);
-    if (k < 0) k = 0;
-    const e = reste.splice(k, 1)[0];
-    res.push(e); if (e.minijeu) recents.push(cle(e));
-  }
-  return res;
-}
-
 function nouvelleSalle() {
   const s = {
     code: codeSalle(), hoteId: null, joueurs: new Map(), clients: new Set(),
@@ -357,7 +340,7 @@ function demarrerChasse(s, el) {
     CH.maj(g, dt);
     let change = false;
     for (const p of g.nouveauxPris.splice(0)) { s.rapports.set(p.id, p.ms); change = true; }
-    envoyer(s, "chasse", CH.instantane(g, n++ % 25 === 0));
+    if (n++ % 2 === 0) envoyer(s, "chasse", CH.instantane(g, (n >> 1) % 25 === 0 || n < 6));
     if (change) diffuser(s);
     if (g.fini && !fin) {
       fin = true;
@@ -369,7 +352,7 @@ function demarrerChasse(s, el) {
         verifierTousRapports(s);
       }, 2200);
     }
-  }, 40);
+  }, 20);
 }
 
 // ---------- Dessin en équipe ----------
@@ -641,7 +624,7 @@ async function api(req, res, url) {
       return json(res, 400, { erreur: "Impossible de préparer les questions (connexion Internet ?)." });
     }
     // « questions en or » : points doublés (environ 1 question sur 5, jamais les 2 premières)
-    s.paquet = espacer(paquet).map((e, i) => ({ ...e, graine: e.minijeu ? Math.floor(Math.random() * 2147483000) + 1 : e.graine, or: !e.minijeu && !e.fatals && i >= 2 && Math.random() < 0.22 }));
+    s.paquet = paquet.map((e, i) => ({ ...e, graine: e.minijeu ? Math.floor(Math.random() * 2147483000) + 1 : e.graine, or: !e.minijeu && !e.fatals && i >= 2 && Math.random() < 0.22 }));
     for (const e of paquet) s.dejaVus.add(e.cle);   // ces questions seront évitées dans les parties suivantes
     s.partie++;
     s.manche = -1;
