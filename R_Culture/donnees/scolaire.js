@@ -102,6 +102,47 @@ Complète le proverbe : « Mieux vaut tard que… » | jamais
 Complète le proverbe : « Tel père, tel… » | fils
 Complète l'expression : « Avoir le cœur sur la… » | main
 Complète l'expression : « Mettre les pieds dans le… » | plat
+Quel est le féminin de « lion » ? | lionne
+Quel est le féminin de « duc » ? | duchesse
+Quel est le féminin de « loup » ? | louve
+Quel est le féminin de « neveu » ? | nièce
+Quel est le féminin de « copain » ? | copine
+Quel est le féminin de « berger » ? | bergère
+Quel est le féminin de « roi » ? | reine
+Quel est le masculin de « jument » ? | cheval
+Quel est le masculin de « brebis » ? | bélier
+Quel est le masculin de « truie » ? | porc ; cochon
+Quel est le pluriel de « chou » ? | choux
+Quel est le pluriel de « genou » ? | genoux
+Quel est le pluriel de « hibou » ? | hiboux
+Quel est le pluriel de « landau » ? | landaus
+Quel est le pluriel de « ciel » ? | cieux
+Quel est le pluriel de « monsieur » ? | messieurs
+Quel est le contraire de « ancien » ? | nouveau ; récent ; moderne
+Quel est le contraire de « fréquent » ? | rare
+Quel est le synonyme de « rapide » ? | vite ; véloce ; prompt
+Quel est le synonyme de « énorme » ? | gigantesque ; immense ; géant ; colossal
+Quel est le synonyme de « maison » ? | habitation ; demeure ; logement ; domicile
+Quel mot désigne un mot de sens contraire ? | antonyme
+Quel mot désigne un mot de sens proche ? | synonyme
+Comment appelle-t-on des mots qui se prononcent pareil mais s'écrivent différemment ? | homophones ; homophone
+Quel temps est « il mangeait » ? | imparfait ; l'imparfait
+Quel temps est « il mangera » ? | futur ; futur simple ; le futur
+Quel temps est « il a mangé » ? | passé composé ; le passé composé
+Conjugue « aller » à la 1re personne du pluriel du présent. | nous allons ; allons
+Conjugue « être » à la 2e personne du singulier du présent. | tu es ; es
+Conjugue « avoir » à la 3e personne du pluriel du présent. | ils ont ; elles ont ; ont
+Combien de lettres compte l'alphabet français ? | 26 ; vingt-six
+Quel accent y a-t-il sur le « e » de « été » ? | accent aigu ; aigu
+Comment s'appelle le signe sous le « c » de « garçon » ? | cédille ; la cédille
+Qui a écrit « Les Fables » célèbres avec « Le Corbeau et le Renard » ? | Jean de La Fontaine ; La Fontaine
+Qui a écrit « Notre-Dame de Paris » ? | Victor Hugo ; Hugo
+Qui a écrit « Les Trois Mousquetaires » ? | Alexandre Dumas ; Dumas
+Comment appelle-t-on un poème de 14 vers ? | sonnet ; un sonnet
+Comment appelle-t-on la vie d'une personne écrite par elle-même ? | autobiographie ; une autobiographie
+Combien de syllabes compte un alexandrin ? | 12 ; douze
+Quel est le nom du verbe « être » à l'infinitif ? | être
+Quel mot est un déterminant : « le », « vite » ou « courir » ? | le
 `;
 
 const HISTOIRE = `
@@ -172,6 +213,40 @@ Qui a unifié l'Allemagne en 1871 ? | Bismarck ; Otto von Bismarck
 Comment appelle-t-on la période entre l'Antiquité et la Renaissance ? | Moyen Âge ; Moyen-Âge ; Moyen Age
 En quelle année le traité de Rome fonde-t-il la CEE ? | 1957
 Quelle est la durée de règne d'Élisabeth II d'Angleterre, en années, environ ? | 70
+Quel roi de France est surnommé « le Roi-Soleil » ? | Louis XIV ; Louis 14
+Dans quel château Louis XIV installe-t-il la cour ? | Versailles ; château de Versailles
+Qui est le chef des Gaulois vaincu à Alésia ? | Vercingétorix
+Quel général romain conquiert la Gaule ? | Jules César ; César
+Quel roi des Francs est baptisé à Reims vers 496 ? | Clovis
+Qui est couronné empereur en l'an 800 ? | Charlemagne
+Quelle jeune fille menée par des voix libère Orléans en 1429 ? | Jeanne d'Arc
+En quelle année Christophe Colomb atteint-il l'Amérique ? | 1492
+Quel roi français est vainqueur à Marignan en 1515 ? | François Ier ; François 1er ; François 1
+Comment s'appelle la peste qui ravage l'Europe au XIVe siècle ? | peste noire ; la peste noire ; Peste noire
+Comment appelle-t-on la guerre entre la France et l'Angleterre de 1337 à 1453 ? | guerre de Cent Ans ; Cent Ans ; guerre de 100 ans
+En quelle année Napoléon se fait-il sacrer empereur ? | 1804
+Quel monument parisien est inauguré pour l'Exposition universelle de 1889 ? | tour Eiffel ; la tour Eiffel ; Tour Eiffel
+Qui a construit la tour Eiffel ? | Gustave Eiffel ; Eiffel
+Quel mur est tombé en 1989 ? | mur de Berlin ; le mur de Berlin ; Mur de Berlin
+En quelle année l'homme marche-t-il sur la Lune pour la première fois ? | 1969
+Dans quelle ville se déroulent les premiers Jeux olympiques antiques ? | Olympie
+En quelle année ont lieu les premiers Jeux olympiques modernes à Athènes ? | 1896
+Qui a fondé les Jeux olympiques modernes ? | Pierre de Coubertin ; Coubertin
+Quelle ville est détruite par le Vésuve en 79 ? | Pompéi ; Pompei
+Quelle est la langue parlée dans la Rome antique ? | latin ; le latin
+Quel empereur romain fait incendier Rome selon la légende ? | Néron ; Neron
+Quel explorateur français fonde Québec en 1608 ? | Samuel de Champlain ; Champlain
+Quel navigateur portugais contourne l'Afrique et atteint l'Inde en 1498 ? | Vasco de Gama ; Vasco da Gama
+Quel navigateur fait le premier tour du monde, expédition commencée en 1519 ? | Magellan ; Fernand de Magellan
+Quelle reine d'Angleterre règne de 1952 à 2022 ? | Élisabeth II ; Elisabeth II ; Elizabeth II ; Elizabeth 2
+Qui est le premier président de la Ve République ? | Charles de Gaulle ; de Gaulle
+Quel président français est élu en 1981 ? | François Mitterrand ; Mitterrand
+Quel droit les femmes françaises obtiennent-elles en 1944 ? | droit de vote ; le droit de vote ; voter
+Quel homme politique fait voter l'abolition de la peine de mort en France en 1981 ? | Robert Badinter ; Badinter
+Quel roi de France est surnommé « le Bien-Aimé » ? | Louis XV ; Louis 15
+Quelle déclaration est adoptée en France en août 1789 ? | Déclaration des droits de l'homme et du citoyen ; droits de l'homme ; Déclaration des droits de l'homme
+Quel peuple a construit Machu Picchu ? | Incas ; les Incas
+Quel peuple dirigé par Moctezuma est vaincu par Cortés ? | Aztèques ; les Aztèques
 `;
 
 const GEOGRAPHIE = `
@@ -252,6 +327,53 @@ Quel est le chef-lieu de la région Pays de la Loire ? | Nantes
 Quel est le chef-lieu de la région Centre-Val de Loire ? | Orléans
 Quel est le chef-lieu de la région Bourgogne-Franche-Comté ? | Dijon
 Quel est le chef-lieu de la région Corse ? | Ajaccio
+Quelle est la capitale de l'Espagne ? | Madrid
+Quelle est la capitale de l'Italie ? | Rome
+Quelle est la capitale de l'Allemagne ? | Berlin
+Quelle est la capitale du Portugal ? | Lisbonne
+Quelle est la capitale de la Belgique ? | Bruxelles
+Quelle est la capitale de la Suisse ? | Berne
+Quelle est la capitale du Canada ? | Ottawa
+Quelle est la capitale de l'Australie ? | Canberra
+Quelle est la capitale du Brésil ? | Brasilia
+Quelle est la capitale de l'Argentine ? | Buenos Aires
+Quelle est la capitale du Japon ? | Tokyo
+Quelle est la capitale de la Chine ? | Pékin ; Beijing
+Quelle est la capitale de l'Inde ? | New Delhi ; Delhi
+Quelle est la capitale de la Russie ? | Moscou
+Quelle est la capitale de l'Égypte ? | Le Caire ; Caire
+Quelle est la capitale du Maroc ? | Rabat
+Quelle est la capitale de la Turquie ? | Ankara
+Quelle est la capitale de la Grèce ? | Athènes ; Athenes
+Quelle est la capitale de la Pologne ? | Varsovie
+Quelle est la capitale de la Suède ? | Stockholm
+Quelle est la capitale de la Norvège ? | Oslo
+Quelle est la capitale de l'Irlande ? | Dublin
+Quelle est la capitale de l'Autriche ? | Vienne
+Quelle est la capitale du Mexique ? | Mexico ; Mexico City
+Quelle est la plus haute montagne du monde ? | Everest ; mont Everest
+Quel est le plus haut sommet des Alpes ? | mont Blanc ; Mont Blanc
+Quel est le plus grand pays du monde par la superficie ? | Russie ; la Russie
+Quel est le pays le plus peuplé d'Europe hors Russie ? | Allemagne ; l'Allemagne
+Quel continent est le plus peuplé ? | Asie ; l'Asie
+Quel est le plus petit continent ? | Océanie ; l'Océanie
+Quel détroit sépare la France de l'Angleterre ? | Manche ; la Manche ; Pas de Calais ; le Pas-de-Calais
+Quelle île est la plus grande du monde ? | Groenland ; le Groenland
+Quel fleuve traverse Vienne et Budapest ? | Danube ; le Danube
+Quel fleuve traverse Toulouse ? | Garonne ; la Garonne
+Quel fleuve traverse Strasbourg ? | Rhin ; le Rhin
+Quelle île française de la Méditerranée est surnommée « l'île de Beauté » ? | Corse ; la Corse
+Quel est le chef-lieu de la Bretagne ? | Rennes
+Quelle ville est la préfecture du département du Nord ? | Lille
+Quelle ville est la préfecture des Bouches-du-Rhône ? | Marseille
+Quelle ville est la plus grande de Normandie par sa population ? | Le Havre ; Havre
+Dans quel pays se trouve la ville de Barcelone ? | Espagne ; l'Espagne
+Dans quel pays se trouve Venise ? | Italie ; l'Italie
+Dans quel pays se trouve le Machu Picchu ? | Pérou ; le Pérou
+Dans quel pays se trouve la ville de Marrakech ? | Maroc ; le Maroc
+Dans quel pays se trouve le Kilimandjaro ? | Tanzanie ; la Tanzanie
+Combien y a-t-il de régions en France métropolitaine ? | 13 ; treize
+Combien y a-t-il de continents (modèle courant) ? | 7 ; sept ; 6 ; six
 `;
 
 const CULTURE = `
@@ -324,6 +446,53 @@ Combien de minutes dans une heure ? | 60 ; soixante
 Combien de jours y a-t-il dans une année non bissextile ? | 365
 Combien de secondes dans une minute ? | 60 ; soixante
 Combien de jours compte le mois de février d'une année bissextile ? | 29
+Qui a peint « La Nuit étoilée » ? | Vincent van Gogh ; Van Gogh
+Qui a peint « Guernica » ? | Pablo Picasso ; Picasso
+Qui a peint « Les Nymphéas » ? | Claude Monet ; Monet
+Qui a sculpté « Le Penseur » ? | Auguste Rodin ; Rodin
+Qui a composé « Les Quatre Saisons » ? | Antonio Vivaldi ; Vivaldi
+Qui a composé « La Flûte enchantée » ? | Mozart ; Wolfgang Amadeus Mozart
+Qui a composé la « Symphonie n° 9 » avec l'« Ode à la joie » ? | Beethoven ; Ludwig van Beethoven
+Qui a composé « Le Boléro » ? | Maurice Ravel ; Ravel
+Combien de touches compte un piano standard ? | 88 ; quatre-vingt-huit
+Combien de joueurs y a-t-il dans une équipe de football sur le terrain ? | 11 ; onze
+Combien de joueurs y a-t-il dans une équipe de basket sur le terrain ? | 5 ; cinq
+Dans quel sport utilise-t-on un volant ? | badminton ; le badminton
+Dans quel sport gagne-t-on un « grand chelem » à Roland-Garros ? | tennis ; le tennis
+Quel pays a inventé le jeu d'échecs, selon la tradition ? | Inde ; l'Inde
+Quel pays a remporté la Coupe du monde de football 1998 ? | France ; la France
+Quelle est la durée d'un match de football (sans prolongation), en minutes ? | 90 ; quatre-vingt-dix
+Quel est le symbole chimique de l'or ? | Au
+Quel est le symbole chimique de l'eau ? | H2O
+Quelle planète est la plus proche du Soleil ? | Mercure
+Quelle est la plus grande planète du système solaire ? | Jupiter
+Quelle planète est surnommée la planète rouge ? | Mars
+Quelle planète possède de grands anneaux visibles ? | Saturne
+Combien de planètes compte le système solaire ? | 8 ; huit
+Comment s'appelle notre galaxie ? | Voie lactée ; la Voie lactée ; Voie Lactée
+Quel est l'organe qui pompe le sang dans le corps ? | cœur ; coeur ; le cœur
+Combien d'os compte le corps humain adulte environ ? | 206
+Quel gaz respirons-nous pour vivre ? | oxygène ; l'oxygène
+Quel gaz les plantes absorbent-elles pour la photosynthèse ? | dioxyde de carbone ; CO2 ; gaz carbonique
+Quel animal est le plus grand mammifère terrestre ? | éléphant ; l'éléphant d'Afrique ; éléphant d'Afrique
+Quel est le plus grand animal du monde ? | baleine bleue ; la baleine bleue
+Quel est l'animal terrestre le plus rapide ? | guépard ; le guépard
+Combien de pattes a une araignée ? | 8 ; huit
+Combien de couleurs compte l'arc-en-ciel ? | 7 ; sept
+Quelle est la température d'ébullition de l'eau, en °C, à pression normale ? | 100 ; cent
+Quel inventeur est associé à l'ampoule électrique ? | Thomas Edison ; Edison
+Qui a découvert la radioactivité avec Pierre Curie ? | Marie Curie ; Curie
+Qui a formulé la théorie de la relativité ? | Albert Einstein ; Einstein
+Qui a découvert la gravité en regardant tomber une pomme, selon la légende ? | Isaac Newton ; Newton
+Quel savant a mis au point le vaccin contre la rage ? | Louis Pasteur ; Pasteur
+Quelle langue est la plus parlée au monde en nombre de locuteurs natifs ? | mandarin ; chinois ; le mandarin
+Dans quelle ville se trouve le musée du Louvre ? | Paris
+Dans quel pays se trouve le Colisée ? | Italie ; l'Italie ; Rome
+Combien de jours compte une année bissextile ? | 366
+Combien de mois ont 31 jours ? | 7 ; sept
+Quelle couleur obtient-on en mélangeant bleu et jaune ? | vert ; le vert
+Quelle couleur obtient-on en mélangeant rouge et blanc ? | rose ; le rose
+Quel instrument à cordes possède un archet et est le plus petit de sa famille ? | violon ; le violon
 `;
 
 const MATHS = `
@@ -374,6 +543,69 @@ Combien font 0,5 × 0,5 ? | 0,25 ; 0.25
 Quel est le plus petit nombre premier supérieur à 20 ? | 23
 Quel est le plus petit multiple commun de 6 et 8 ? | 24
 Quel est le plus grand diviseur commun de 18 et 24 ? | 6 ; six
+Combien font 7 × 8 ? | 56
+Combien font 9 × 9 ? | 81
+Combien font 12 × 12 ? | 144
+Combien font 15 × 6 ? | 90
+Combien font 13 × 7 ? | 91
+Combien font 11 × 11 ? | 121
+Combien font 25 × 4 ? | 100
+Combien font 72 ÷ 8 ? | 9 ; neuf
+Combien font 144 ÷ 12 ? | 12 ; douze
+Combien font 100 − 37 ? | 63
+Combien font 250 + 175 ? | 425
+Combien font 1000 − 1 ? | 999
+Quelle est la moitié de 86 ? | 43
+Quel est le double de 47 ? | 94
+Quel est le triple de 33 ? | 99
+Quel est le quart de 200 ? | 50
+Quel est le carré de 9 ? | 81
+Quel est le carré de 12 ? | 144
+Quel est le carré de 15 ? | 225
+Quelle est la racine carrée de 64 ? | 8 ; huit
+Quelle est la racine carrée de 144 ? | 12 ; douze
+Quelle est la racine carrée de 169 ? | 13 ; treize
+Quel est le cube de 3 ? | 27
+Quel est le cube de 4 ? | 64
+Combien font 2 puissance 10 ? | 1024
+Combien font 2 puissance 5 ? | 32
+Combien font 10 % de 350 ? | 35
+Combien font 25 % de 80 ? | 20
+Combien font 50 % de 90 ? | 45
+Combien font 20 % de 150 ? | 30
+Combien font 3/4 de 40 ? | 30
+Combien font 1/3 de 90 ? | 30
+Quelle est la valeur de 0,5 en fraction simple ? | 1/2 ; un demi
+Quelle est la valeur de 0,25 en fraction simple ? | 1/4 ; un quart
+Quel est le périmètre d'un carré de côté 6 cm ? | 24 ; 24 cm
+Quelle est l'aire d'un carré de côté 7 cm ? | 49 ; 49 cm²
+Quelle est l'aire d'un rectangle de 8 cm sur 5 cm ? | 40 ; 40 cm²
+Quelle est l'aire d'un triangle de base 10 cm et de hauteur 6 cm ? | 30 ; 30 cm²
+Combien de degrés mesure un angle plat ? | 180
+Combien de côtés a un heptagone ? | 7 ; sept
+Combien de côtés a un décagone ? | 10 ; dix
+Comment s'appelle un triangle avec trois côtés égaux ? | équilatéral ; triangle équilatéral
+Comment s'appelle un triangle avec deux côtés égaux ? | isocèle ; triangle isocèle
+Quel est le nom du plus grand nombre premier pair ? | 2 ; deux
+Quel est le plus petit nombre premier ? | 2 ; deux
+Combien y a-t-il de nombres premiers entre 1 et 10 ? | 4 ; quatre
+Quel est le plus petit multiple commun de 4 et 6 ? | 12 ; douze
+Quel est le plus grand diviseur commun de 12 et 18 ? | 6 ; six
+Combien de minutes y a-t-il dans une journée ? | 1440
+Combien de mètres y a-t-il dans 2,5 km ? | 2500
+Combien de centilitres y a-t-il dans 1 litre ? | 100 ; cent
+Combien de grammes y a-t-il dans 3 kg ? | 3000
+Combien de cm² y a-t-il dans 1 m² ? | 10000 ; 10 000
+Quelle est la valeur de pi arrondie à deux décimales ? | 3,14 ; 3.14
+Si 5 stylos coûtent 10 €, combien coûtent 8 stylos ? | 16 ; 16 €
+Un train roule à 90 km/h : quelle distance parcourt-il en 2 h ? | 180 ; 180 km
+Un train roule à 60 km/h : quelle distance parcourt-il en 30 minutes ? | 30 ; 30 km
+Combien font 0,1 × 0,1 ? | 0,01 ; 0.01
+Combien font 3 + 4 × 5 ? | 23
+Combien font (3 + 4) × 5 ? | 35
+Combien font 100 ÷ 8 ? | 12,5 ; 12.5
+Quel est le résultat de −5 + 12 ? | 7 ; sept
+Quel est le résultat de −3 × −4 ? | 12 ; douze
 `;
 
 module.exports = { FRANCAIS, HISTOIRE, GEOGRAPHIE, CULTURE, MATHS };

@@ -35,12 +35,14 @@ function bfs(g, dx, dy) {                                                       
   return d;
 }
 
+const libreE = (g, e, x, y) => e.phase > 0 ? (y >= 0 && y < H) : libre(g, x, y);     // le monstre « fantôme » traverse les murs
+
 function dirVoulue(g, e) {                                                       // au centre d'une case : choisir où aller
   const cx = Math.floor(e.x), cy = Math.floor(e.y);
   if (e.ia) decisionIA(g, e, cx, cy);
   const [wx, wy] = e.want;
-  if ((wx || wy) && libre(g, cx + wx, cy + wy)) { e.dx = wx; e.dy = wy; }
-  else if (!(e.dx || e.dy) || !libre(g, cx + e.dx, cy + e.dy)) { e.dx = 0; e.dy = 0; }
+  if ((wx || wy) && libreE(g, e, cx + wx, cy + wy)) { e.dx = wx; e.dy = wy; }
+  else if (!(e.dx || e.dy) || !libreE(g, e, cx + e.dx, cy + e.dy)) { e.dx = 0; e.dy = 0; }
 }
 function avancer(g, e, dist) {
   let garde = 0;
@@ -59,19 +61,31 @@ function avancer(g, e, dist) {
 function decisionIA(g, e, cx, cy) {
   const m = g.mon, vivants = g.pl.filter(p => !p.pris);
   if (!vivants.length) { e.want = [0, 0]; return; }
-  const maintenant = g.t;
-  let cible = vivants.find(p => p.id === m.cibleId);
-  if (!cible || maintenant > m.reChoix) {
-    const dm = bfs(g, cx, cy);
-    const tri = vivants.map(p => [dm[Math.floor(p.y)][Math.floor(p.x)], p]).sort((a, b) => a[0] - b[0]);
-    cible = (tri.length > 1 && Math.random() < 0.3 ? tri[1] : tri[0])[1];            // pas toujours le plus proche : moins prévisible
-    m.cibleId = cible.id; m.reChoix = maintenant + 3 + Math.random() * 2.5;
+  const maintenant = g.t, visibles = vivants.filter(p => !(p.inv > 0));
+  let but = null;                                                               // case visée [x, y]
+  if (visibles.length) {
+    let cible = visibles.find(p => p.id === m.cibleId);
+    if (!cible || maintenant > m.reChoix) {
+      const dm = bfs(g, cx, cy);
+      const tri = visibles.map(p => [dm[Math.floor(p.y)][Math.floor(p.x)], p]).sort((a, b) => a[0] - b[0]);
+      cible = (tri.length > 1 && Math.random() < 0.3 ? tri[1] : tri[0])[1];     // pas toujours le plus proche : moins prévisible
+      m.cibleId = cible.id; m.reChoix = maintenant + 3 + Math.random() * 2.5;
+    }
+    but = [Math.floor(cible.x), Math.floor(cible.y)]; m.dernierVu = but;
+  } else if (m.dernierVu && !(m.dernierVu[0] === cx && m.dernierVu[1] === cy)) but = m.dernierVu;    // la cible a disparu : il va où il l'a vue
+  else {                                                                        // plus rien en vue : il rôde
+    m.dernierVu = null;
+    if (!m.errance || (m.errance[0] === cx && m.errance[1] === cy) || maintenant > m.finErrance) {
+      const cases = []; for (let y = 1; y < H; y += 2) for (let x = 1; x < W; x += 2) if (g.m[y][x] === ".") cases.push([x, y]);
+      m.errance = cases[Math.floor(Math.random() * cases.length)]; m.finErrance = maintenant + 4;
+    }
+    but = m.errance;
   }
-  const dm = bfs(g, Math.floor(cible.x), Math.floor(cible.y));
-  const options = Object.values(DIRS).filter(([ax, ay]) => libre(g, cx + ax, cy + ay)).map(([ax, ay]) => ({ d: [ax, ay], v: dm[cy + ay][((cx + ax) % W + W) % W], retour: ax === -e.dx && ay === -e.dy && (e.dx || e.dy) }));
+  const dm = bfs(g, but[0], but[1]);
+  const options = Object.values(DIRS).filter(([ax, ay]) => libre(g, cx + ax, cy + ay)).map(([ax, ay]) => ({ d: [ax, ay], v: dm[cy + ay][((cx + ax) % W + W) % W], retour: ax === -e.dx && ay === -e.dy && (e.dx || e.dy) })).filter(o => o.v >= 0);
   if (!options.length) { e.want = [0, 0]; return; }
   let choix;
-  if (m.etat === "feinte") {                                                     // la feinte : il fait mine de s'éloigner
+  if (m.etat === "feinte" && visibles.length) {                                   // la feinte : il fait mine de s'éloigner
     const sansRetour = options.filter(o => !o.retour); choix = (sansRetour.length ? sansRetour : options).sort((a, b) => b.v - a.v)[0];
   } else choix = options.sort((a, b) => a.v - b.v)[0];
   e.want = choix.d;
@@ -89,9 +103,9 @@ function creer(joueurs, monstreId, graine, debut) {
     for (const c of cases) { const v = Math.min(dm[c[1]][c[0]], ...cartes.map(d => d[c[1]][c[0]]), 99) + Math.random() * 0.5; if (v > bv && !choisis.some(x => x[0] === c[0] && x[1] === c[1])) { bv = v; meilleur = c; } }
     choisis.push(meilleur);
   }
-  g.pl = humains.map((j, i) => ({ id: j.id, nom: j.nom, x: choisis[i][0] + 0.5, y: choisis[i][1] + 0.5, dx: 0, dy: 0, want: [0, 0], pris: false, tPris: 0, sprint: 0, cd: 0, num: i }));
+  g.pl = humains.map((j, i) => ({ id: j.id, nom: j.nom, x: choisis[i][0] + 0.5, y: choisis[i][1] + 0.5, dx: 0, dy: 0, want: [0, 0], pris: false, tPris: 0, sprint: 0, cd: 0, inv: 0, cap: 0, num: i }));
   const mj = joueurs.find(j => j.id === monstreId);
-  g.mon = { id: monstreId || null, nom: mj ? mj.nom : null, x: mx + 0.5, y: my + 0.5, dx: 0, dy: 0, want: [0, 0], ia: !monstreId, etat: "chasse", jusque: 7, sprint: 0, cd: 0, cibleId: null, reChoix: 0, humain: !!monstreId };
+  g.mon = { id: monstreId || null, nom: mj ? mj.nom : null, x: mx + 0.5, y: my + 0.5, dx: 0, dy: 0, want: [0, 0], ia: !monstreId, etat: "chasse", jusque: 7, sprint: 0, cd: 0, phase: 0, cap: 0, cibleId: null, reChoix: 0, humain: !!monstreId, dernierVu: null, errance: null, finErrance: 0 };
   return g;
 }
 function entree(g, id, c) {
@@ -100,9 +114,12 @@ function entree(g, id, c) {
   if (!e || e.pris) return;
   const d = c && DIRS[c.d];
   if (d) { e.want = d; if (e.dx === -d[0] && e.dy === -d[1] && (e.dx || e.dy)) { e.dx = d[0]; e.dy = d[1]; } else if (!e.dx && !e.dy) { /* à l'arrêt : dirVoulue au prochain pas */ } }
+  if (c && c.a && e.cap <= 0) {                                                 // capacité spéciale (délai 20 s) : invisibilité 2 s / monstre fantôme 3 s
+    if (id === g.mon.id) { if (g.mon.humain) { e.phase = 3; e.cap = CAP_DELAI; } } else { e.inv = 2; e.cap = CAP_DELAI; }
+  }
   if (c && c.s && e.cd <= 0) { e.sprint = id === g.mon.id ? 0.8 : 0.7; e.cd = id === g.mon.id ? 6 : 5; }
 }
-const vitesseJoueur = 4.4;
+const vitesseJoueur = 4.4, CAP_DELAI = 20;
 function vitesseMonstre(g) {
   const t = Math.max(0, g.t), m = g.mon;
   if (m.humain) return (4.2 + 0.035 * t) * (m.sprint > 0 ? 1.5 : 1);
@@ -114,7 +131,8 @@ function maj(g, dt) {
   if (g.t < 0 || g.fini) return;
   dt = Math.min(dt, 0.1);
   const m = g.mon;
-  for (const e of [m, ...g.pl]) { if (e.cd > 0) e.cd = Math.max(0, e.cd - dt); if (e.sprint > 0) e.sprint = Math.max(0, e.sprint - dt); }
+  for (const e of [m, ...g.pl]) { for (const k of ["cd", "sprint", "cap", "inv", "phase"]) if (e[k] > 0) e[k] = Math.max(0, e[k] - dt); }
+  if (!(m.phase > 0) && m.humain && libre(g, Math.floor(m.x), Math.floor(m.y)) === false) m.phase = 0.05;   // fin du fantôme dans un mur : il continue jusqu'à en sortir
   if (m.ia) {                                                                    // machine à états du monstre : chasse → feinte → ruée
     if (g.t >= m.jusque) {
       if (m.etat === "chasse") { m.etat = "feinte"; m.jusque = g.t + 1.1; }
@@ -135,7 +153,10 @@ const r2 = v => Math.round(v * 100) / 100;
 function instantane(g, avecGrille) {
   return { t: Date.now(), phase: g.t < 0 ? "attente" : g.fini ? "fini" : "jeu", temps: r2(Math.max(0, Math.min(g.t, DUREE_MAX))), duree: DUREE_MAX,
     grille: avecGrille ? g.m : null,
-    monstre: { x: r2(g.mon.x), y: r2(g.mon.y), dx: g.mon.dx, dy: g.mon.dy, etat: g.mon.etat, humain: g.mon.humain, id: g.mon.id, nom: g.mon.nom, cd: r2(g.mon.cd), sprint: g.mon.sprint > 0, v: r2(vitesseMonstre(g) / (g.mon.humain && g.mon.sprint > 0 ? 1.5 : 1)) },
-    joueurs: g.pl.map(p => ({ id: p.id, nom: p.nom, num: p.num, x: r2(p.x), y: r2(p.y), dx: p.dx, dy: p.dy, pris: p.pris, tPris: p.tPris, cd: r2(p.cd), sprint: p.sprint > 0, v: vitesseJoueur })) };
+    monstre: { x: r2(g.mon.x), y: r2(g.mon.y), dx: g.mon.dx, dy: g.mon.dy, etat: g.mon.etat, humain: g.mon.humain, id: g.mon.id, nom: g.mon.nom, cd: r2(g.mon.cd), sprint: g.mon.sprint > 0, phase: g.mon.phase > 0, cap: r2(g.mon.cap), v: r2(vitesseMonstre(g) / (g.mon.humain && g.mon.sprint > 0 ? 1.5 : 1)) },
+    joueurs: g.pl.map(p => ({ id: p.id, nom: p.nom, num: p.num, x: r2(p.x), y: r2(p.y), dx: p.dx, dy: p.dy, pris: p.pris, tPris: p.tPris, cd: r2(p.cd), sprint: p.sprint > 0, inv: p.inv > 0, cap: r2(p.cap), v: vitesseJoueur })) };
 }
-module.exports = { creer, entree, maj, instantane, labyrinthe, avancer, bfs, DUREE_MAX, W, H };
+function pourMonstre(snap) {                                                       // ce que voit le monstre-joueur : les invisibles disparaissent
+  return { ...snap, joueurs: snap.joueurs.map(p => p.inv && !p.pris ? { ...p, cache: true, x: -9, y: -9 } : p) };
+}
+module.exports = { pourMonstre, creer, entree, maj, instantane, labyrinthe, avancer, bfs, DUREE_MAX, W, H };

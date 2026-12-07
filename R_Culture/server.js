@@ -340,7 +340,13 @@ function demarrerChasse(s, el) {
     CH.maj(g, dt);
     let change = false;
     for (const p of g.nouveauxPris.splice(0)) { s.rapports.set(p.id, p.ms); change = true; }
-    if (n++ % 2 === 0) envoyer(s, "chasse", CH.instantane(g, (n >> 1) % 25 === 0 || n < 6));
+    if (n++ % 2 === 0) {
+      const snap = CH.instantane(g, (n >> 1) % 25 === 0 || n < 6);
+      if (g.mon.humain && g.pl.some(p => p.inv > 0)) {       // le monstre-joueur ne voit pas les joueurs invisibles
+        const autres = [...s.joueurs.keys()].filter(id => id !== g.mon.id);
+        envoyerA(s, autres, "chasse", snap); envoyerA(s, [g.mon.id], "chasse", CH.pourMonstre(snap));
+      } else envoyer(s, "chasse", snap);
+    }
     if (change) diffuser(s);
     if (g.fini && !fin) {
       fin = true;
@@ -681,7 +687,7 @@ async function api(req, res, url) {
   }
 
   if (route === "/api/chasse") {
-    if (s.etat === "minijeu" && s.chasse) CH.entree(s.chasse, j.id, { d: String(corps.d || ""), s: !!corps.s });
+    if (s.etat === "minijeu" && s.chasse) CH.entree(s.chasse, j.id, { d: String(corps.d || ""), s: !!corps.s, a: !!corps.a });
     return json(res, 200, { ok: true });
   }
 

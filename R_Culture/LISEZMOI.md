@@ -254,3 +254,7 @@ Dans le salon, le bouton **« Copier le lien d'invitation »** donne une adresse
 - **Rotation des catégories** : dans une partie, une catégorie ne revient qu'après 2 autres catégories (1, 2, 3, 1… ; avec 2 catégories : 1, 2, 1, 2… ; l'ordre est aléatoire). Les mini-jeux n'apparaissent donc plus trop souvent.
 - **Questions retirées** : une question posée 2 fois (toutes parties confondues) disparaît, pour toutes les catégories de questions (drapeaux, personnes, scolaire, autres thèmes, pièges, estimation, listes, fun). Mini-jeux, réflexes/casse-têtes et équipes ne sont jamais retirés (mais jamais deux fois dans la même partie). Si tout le contenu choisi est retiré, la partie utilise quand même ce qui reste.
 - **Chasse au monstre plus réactive** : ton personnage réagit instantanément (prédiction locale), le serveur calcule 50 fois par seconde. Tu peux appuyer sur une direction à l'avance : le personnage la prend dès que le passage est libre ; la dernière touche pressée est celle qui compte.
+
+## Version 9f
+- Chasse au monstre : touche **E** = capacité (délai 20 s). Les joueurs poursuivis deviennent invisibles 2 s ; le monstre-joueur traverse les murs 3 s. L'ordinateur, quand sa cible disparaît, va à la dernière case où il l'a vue, puis rôde (plus de blocage).
+- Environ 230 nouvelles questions (maths, français, histoire, géographie, culture).
