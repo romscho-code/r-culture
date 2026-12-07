@@ -1,7 +1,7 @@
 // Bluffer de l'année (inspiré de Liar's Bar) : tout est décidé par le serveur ; chaque joueur ne voit que sa propre main.
 // Cartes : A (as), K (roi), Q (dame), J (joker = passe pour n'importe quelle carte), M (carte de la mort, noire avec un crâne).
 // Revolver : 1 balle dans 3 chambres → 1 chance sur 3, puis 1 sur 2, puis 1 sur 1.
-const DUREE_MAX = 330, T_TOUR = 22000, T_REVELE = 4200, T_TIR = 3200, T_CIBLE = 12000, T_BOT = [1400, 3200], MAIN = 5, NOMS = { A: "As", K: "Rois", Q: "Dames" };
+const P_MORT = 0.12, DUREE_MAX = 330, T_TOUR = 22000, T_REVELE = 4200, T_TIR = 3200, T_CIBLE = 12000, T_BOT = [1400, 3200], MAIN = 5, NOMS = { A: "As", K: "Rois", Q: "Dames" };
 const alea = l => l[Math.floor(Math.random() * l.length)];
 const melanger = l => { for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
 
@@ -20,8 +20,9 @@ const log = (g, t) => { g.journal.push(t); if (g.journal.length > 6) g.journal.s
 function distribuer(g, now, depart) {
   g.manche++; g.carte = alea(["A", "K", "Q"]); g.dernier = null; g.reveal = null; g.tir = null;
   const n = vivants(g).length, par = Math.max(6, Math.ceil(n * MAIN / 3) + 1);
-  const pool = melanger([...Array(par).fill("A"), ...Array(par).fill("K"), ...Array(par).fill("Q"), "J", "J"]).slice(0, n * MAIN - 1);
-  const cartes = melanger([...pool, "M"]);                                                     // la carte de la mort est toujours en jeu
+  const avecMort = Math.random() < P_MORT;                                                     // la carte de la mort est rare
+  const pool = melanger([...Array(par).fill("A"), ...Array(par).fill("K"), ...Array(par).fill("Q"), "J", "J"]).slice(0, n * MAIN - (avecMort ? 1 : 0));
+  const cartes = melanger(avecMort ? [...pool, "M"] : pool);
   let k = 0; for (const p of g.pl) p.main = p.vivant ? cartes.slice(k, k += MAIN) : [];
   g.cur = depart; g.phase = "tour"; g.pf = now + T_TOUR; g.botAt = now + T_BOT[0] + Math.random() * (T_BOT[1] - T_BOT[0]);
   log(g, `Manche ${g.manche} : on pose des ${NOMS[g.carte]} !`);

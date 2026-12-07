@@ -3,7 +3,32 @@ const BLUFFER = (() => {
   const $ = s => document.querySelector(s);
   const CARTES = { A: { r: "A", s: "♠", n: "As", c: "noir" }, K: { r: "R", s: "♥", n: "Roi", c: "rouge" }, Q: { r: "D", s: "♦", n: "Dame", c: "rouge" }, J: { r: "★", s: "🃏", n: "Joker", c: "joker" }, M: { r: "☠", s: "💀", n: "MORT", c: "mort" } };
   const PLUR = { A: "As", K: "Rois", Q: "Dames" };
-  let actif = null;
+  let actif = null, ctx = null;
+  // ----- sons générés (aucun fichier) : roulette du barillet, clic à vide, coup de feu -----
+  const audio = () => { if (typeof sonsActifs !== "undefined" && !sonsActifs) return null; try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === "suspended") ctx.resume(); return ctx; } catch { return null; } };
+  function bruit(c, t, duree, vol, freqHaut, freqBas) {
+    const n = Math.floor(c.sampleRate * duree), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2);
+    const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    src.buffer = buf; f.type = "lowpass"; f.frequency.setValueAtTime(freqHaut, t); f.frequency.exponentialRampToValueAtTime(freqBas, t + duree);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + duree);
+    src.connect(f).connect(g).connect(c.destination); src.start(t);
+  }
+  function tic(c, t, freq, vol) {
+    const o = c.createOscillator(), g = c.createGain(); o.type = "square"; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(freq * 0.5, t + 0.03);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.04); o.connect(g).connect(c.destination); o.start(t); o.stop(t + 0.05);
+  }
+  function sonRoulette() {                                                         // le barillet tourne : clics de plus en plus espacés
+    const c = audio(); if (!c) return; let t = c.currentTime, pas = 0.035;
+    while (t < c.currentTime + 0.95) { tic(c, t, 1500 + Math.random() * 300, 0.05); bruit(c, t, 0.02, 0.04, 6000, 2000); t += pas; pas *= 1.13; }
+  }
+  function sonClic() { const c = audio(); if (!c) return; const t = c.currentTime; tic(c, t, 2200, 0.12); tic(c, t + 0.05, 900, 0.1); bruit(c, t, 0.03, 0.08, 7000, 1500); }
+  function sonCoup() {
+    const c = audio(); if (!c) return; const t = c.currentTime;
+    bruit(c, t, 0.55, 0.9, 9000, 200);
+    const o = c.createOscillator(), g = c.createGain(); o.type = "sine"; o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(35, t + 0.4);
+    g.gain.setValueAtTime(0.9, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.45); o.connect(g).connect(c.destination); o.start(t); o.stop(t + 0.5);
+  }
   const CSS = `
 .bl{width:100%;max-width:920px;padding:12px 14px 16px;display:flex;flex-direction:column;gap:10px;position:relative}
 .bl-etape{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#111a36;border:1px solid #2b3a6b;border-radius:12px;padding:8px 14px}
@@ -69,7 +94,7 @@ const BLUFFER = (() => {
     const boite = document.createElement("div"); boite.className = "bl";
     boite.innerHTML = `<div class="bl-etape"><b class="bl-consigne"></b><span class="bl-chrono"></span></div>
 <div class="bl-tablewrap"><div class="bl-feutre"></div><div class="bl-centre"></div></div>
-<div class="bl-main"></div><div class="bl-legende">Ta main (clique 1 à 3 cartes) · 🃏 Joker = passe pour tout · 💀 Mort = tous les autres tirent si elle est découverte</div>
+<div class="bl-main"></div><div class="bl-legende">Ta main (clique 1 à 3 cartes) · 🃏 Joker = passe pour tout · 💀 Mort (rare) = tous les autres tirent si elle est découverte</div>
 <div class="bl-btns"><button class="bl-poser" type="button">Poser les cartes</button><button class="bl-menteur" type="button">✋ Menteur !</button></div><div class="bl-log"></div>`;
     scene.append(st, boite);
     const q = s => boite.querySelector(s), table = q(".bl-tablewrap");
@@ -111,8 +136,8 @@ const BLUFFER = (() => {
       c.append(pile, qui);
       const bn = (cls, t, s) => { const b = document.createElement("div"); b.className = "bl-banniere " + cls; b.innerHTML = t + (s ? `<small>${s}</small>` : ""); table.append(b); };
       if (d.tir) {
-        const b = document.createElement("div"); b.className = "bl-barillet"; b.innerHTML = [0, 1, 2].map(j => `<i style="transform:rotate(${j * 120}deg) translateY(-34px)"></i>`).join(""); table.append(b);
-        setTimeout(() => { if (actif && d.tir) { b.remove(); bn(d.tir.mort ? "bang" : "clic", d.tir.mort ? "💥 BANG !" : "clic… ouf !", d.tir.mort ? `${d.joueurs[d.tir.cible].nom} est éliminé` : `${d.joueurs[d.tir.cible].nom} survit`); bip && bip(d.tir.mort ? [[120, 0.25]] : [[900, 0.04]], d.tir.mort ? "sawtooth" : "square", 0.08); } }, 1000);
+        const b = document.createElement("div"); b.className = "bl-barillet"; b.innerHTML = [0, 1, 2].map(j => `<i style="transform:rotate(${j * 120}deg) translateY(-34px)"></i>`).join(""); table.append(b); sonRoulette();
+        setTimeout(() => { if (actif && d.tir) { b.remove(); bn(d.tir.mort ? "bang" : "clic", d.tir.mort ? "💥 BANG !" : "clic… ouf !", d.tir.mort ? `${d.joueurs[d.tir.cible].nom} est éliminé` : `${d.joueurs[d.tir.cible].nom} survit`); if (d.tir.mort) sonCoup(); else sonClic(); } }, 1000);
       } else if (d.reveal) {
         const v = d.reveal.verdict, P = d.joueurs[d.reveal.par].nom, C = d.joueurs[d.reveal.appelant].nom;
         if (v === "mort") bn("mort", "💀 CARTE DE LA MORT !", "tous les autres joueurs doivent tirer");

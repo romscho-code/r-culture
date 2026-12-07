@@ -265,3 +265,7 @@ Dans le salon, le bouton **« Copier le lien d'invitation »** donne une adresse
 ## Version 9h
 - Bluffer : table de poker avec joueurs autour, cartes, revolver animé, bannières (MENTEUR, BANG, carte de la mort).
 - Nouveau logo (logo.svg, favicon.svg) et habillage du site (fond, boutons, cartes, titres en dégradé).
+
+- Bluffer : sons (barillet qui tourne, clic à vide, coup de feu).
+
+- Bluffer : la carte de la mort est rare (12 % des manches).
