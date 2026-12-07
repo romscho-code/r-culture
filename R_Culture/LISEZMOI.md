@@ -269,3 +269,9 @@ Dans le salon, le bouton **« Copier le lien d'invitation »** donne une adresse
 - Bluffer : sons (barillet qui tourne, clic à vide, coup de feu).
 
 - Bluffer : la carte de la mort est rare (12 % des manches).
+
+## Version 9i
+- Chasse : le monstre devient un policier (gyrophare), les survivants des voleurs masqués.
+- Nouvelle catégorie **Énigmes du Père Fouras** (49 énigmes, charades, pièges de logique) : donnees/fouras.js.
+
+- Chasse : seconde tenue de survivant (longue robe blanche, bonnet de couleur).

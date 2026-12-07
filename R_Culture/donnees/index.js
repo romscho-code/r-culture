@@ -4,6 +4,7 @@
 const P = require("./personnes");
 const F = require("./films");
 const S = require("./scolaire");
+const FOURAS = require("./fouras");
 const A = require("./autres");
 const FUN = require("./fun");
 const PIEGES = require("./pieges");
@@ -164,6 +165,7 @@ const BANQUES = {
   francais: parse(S.FRANCAIS), histoire: parse(S.HISTOIRE), geo: parse(S.GEOGRAPHIE), culture: parse(S.CULTURE),
   mathsMain: parse(S.MATHS), mathsAuto: genererMaths(),
   cliches: parse(PIEGES.CLICHES), evidences: parse(PIEGES.EVIDENCES), vraifaux: parse(FUN.VRAIFAUX), emojis: parse(FUN.EMOJIS), expressions: parse(FUN.EXPRESSIONS),
+  fouras: parse(FOURAS.ENIGMES),
   sciences: parse(A.SCIENCES), sport: parse(A.SPORT), jeux: parse(A.JEUX)
 };
 const nbCapitales = capitales().length;
@@ -186,6 +188,12 @@ const CATEGORIES = [
       { id: "geographie", nom: "Géographie", desc: "Capitales, fleuves, montagnes, départements", defaut: true, n: BANQUES.geo.length + nbCapitales,
         fabrique: () => [elementsQuestions("geo", "Scolaire · Géographie", BANQUES.geo), capitales()] },
       { id: "culture", nom: "Culture générale", desc: "Tout ce qui ne rentre pas ailleurs", defaut: true, n: BANQUES.culture.length, fabrique: () => [elementsQuestions("culture", "Scolaire · Culture générale", BANQUES.culture)] }
+    ]
+  },
+  {
+    id: "fouras", nom: "Énigmes du Père Fouras", desc: "Des énigmes à la Fort Boyard : devinettes, charades, pièges de logique.",
+    sous: [
+      { id: "enigmes", nom: "Énigmes", desc: "Devinettes, charades et casse-têtes de mots", defaut: true, n: BANQUES.fouras.length, fabrique: () => [elementsQuestions("fouras", "Énigmes · Père Fouras", BANQUES.fouras)] }
     ]
   },
   {

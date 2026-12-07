@@ -57,7 +57,7 @@ const CHASSE = (() => {
       }
     };
     document.addEventListener("keydown", kd);
-    $("#mj-info").textContent = "Flèches / ZQSD : te déplacer · Espace : sprint (5 s) · E : invisibilité 2 s (20 s) · monstre : E = traverser les murs";
+    $("#mj-info").textContent = "Flèches / ZQSD : te déplacer · Espace : sprint (5 s) · E : invisibilité 2 s (20 s) · policier : E = traverser les murs";
 
     function mur(x, y) { return y < 0 || y >= H || x < 0 || x >= W ? true : grille[y][x] === "#"; }
     function dessinerGrille() {
@@ -69,29 +69,60 @@ const CHASSE = (() => {
         } else { g.fillStyle = "#334155"; g.beginPath(); g.arc(x * T + T / 2, y * T + T / 2, 2, 0, 7); g.fill(); }
       }
     }
-    function pacman(x, y, dx, dy, couleur, nom, moi, sprint, inv) {
-      const cx = x * T, cy = y * T, r = T * 0.4, ang = (dx === 1 ? 0 : dx === -1 ? Math.PI : dy === 1 ? Math.PI / 2 : dy === -1 ? -Math.PI / 2 : 0);
-      const bouche = (0.12 + 0.28 * Math.abs(Math.sin(anim * 9))) * (dx || dy ? 1 : 0.3);
+    function robe(x, y, dx, dy, couleur, nom, moi, sprint, inv) {              // tenue 2 : longue robe blanche, bonnet de la couleur du joueur
+      const cx = x * T, cy = y * T, r = T * 0.36, pas = (dx || dy) ? Math.sin(anim * 16) * 2 : 0;
       g.globalAlpha = inv ? 0.3 : 1;
-      if (sprint) { g.fillStyle = "rgba(250,250,250,.25)"; g.beginPath(); g.arc(cx, cy, r * 1.5, 0, 7); g.fill(); }
-      g.fillStyle = couleur; g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, r, ang + bouche, ang + Math.PI * 2 - bouche); g.closePath(); g.fill();
-      if (moi) { g.strokeStyle = "#fff"; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, r + 4, 0, 7); g.stroke(); }
-      g.fillStyle = "#fff"; g.font = "bold 12px sans-serif"; g.textAlign = "center"; g.fillText(nom, cx, cy - r - 6);
+      if (sprint) { g.fillStyle = "rgba(250,250,250,.25)"; g.beginPath(); g.arc(cx, cy, r * 1.7, 0, 7); g.fill(); }
+      g.fillStyle = "rgba(0,0,0,.25)"; g.beginPath(); g.ellipse(cx, cy + r + 5, r, 4, 0, 0, 7); g.fill();
+      g.fillStyle = "#e2e8f0"; g.fillRect(cx - 6 + pas, cy + r + 1, 5, 5); g.fillRect(cx + 1 - pas, cy + r + 1, 5, 5);            // pieds
+      g.fillStyle = "#f8fafc"; g.beginPath(); g.moveTo(cx - r * 0.7, cy - 3); g.lineTo(cx + r * 0.7, cy - 3); g.lineTo(cx + r * 1.15, cy + r + 2); g.lineTo(cx - r * 1.15, cy + r + 2); g.closePath(); g.fill();
+      g.strokeStyle = "#cbd5e1"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx, cy + r + 2); g.moveTo(cx - 6, cy + 3); g.lineTo(cx - 8, cy + r + 2); g.moveTo(cx + 6, cy + 3); g.lineTo(cx + 8, cy + r + 2); g.stroke();
+      g.fillStyle = "#fcd9b6"; g.beginPath(); g.arc(cx, cy - 8, r * 0.72, 0, 7); g.fill();                                       // tête
+      g.fillStyle = couleur; g.beginPath(); g.arc(cx, cy - 10, r * 0.74, Math.PI, 0); g.fill(); g.fillRect(cx - r * 0.74, cy - 11, r * 1.48, 3);   // bonnet
+      g.fillStyle = "#111"; const ox = (dx || 0) * 1.5, oy = (dy || 0);
+      g.beginPath(); g.arc(cx - 3.5 + ox, cy - 6 + oy, 1.8, 0, 7); g.arc(cx + 3.5 + ox, cy - 6 + oy, 1.8, 0, 7); g.fill();
+      if (moi) { g.strokeStyle = "#fff"; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, r + 8, 0, 7); g.stroke(); }
+      g.fillStyle = "#fff"; g.font = "bold 12px sans-serif"; g.textAlign = "center"; g.fillText(nom, cx, cy - r - 14);
       g.globalAlpha = 1;
     }
-    function monstre(x, y, m) {
-      const cx = x * T, cy = y * T, r = T * 0.46;
+    function pacman(x, y, dx, dy, couleur, nom, moi, sprint, inv, num) {
+      if (num % 2 === 1) return robe(x, y, dx, dy, couleur, nom, moi, sprint, inv);            // un voleur qui fuit : cagoule de la couleur du joueur + masque noir
+      const cx = x * T, cy = y * T, r = T * 0.36, pas = (dx || dy) ? Math.sin(anim * 16) * 3 : 0;
+      g.globalAlpha = inv ? 0.3 : 1;
+      if (sprint) { g.fillStyle = "rgba(250,250,250,.25)"; g.beginPath(); g.arc(cx, cy, r * 1.7, 0, 7); g.fill(); }
+      g.fillStyle = "rgba(0,0,0,.25)"; g.beginPath(); g.ellipse(cx, cy + r + 4, r * 0.9, 4, 0, 0, 7); g.fill();
+      g.fillStyle = "#1e293b"; g.fillRect(cx - 7 + pas, cy + r - 2, 5, 7); g.fillRect(cx + 2 - pas, cy + r - 2, 5, 7);        // jambes
+      g.fillStyle = "#f8fafc"; for (let i = 0; i < 3; i++) g.fillRect(cx - r + 1, cy + 2 + i * 6, r * 2 - 2, 3);                 // pull rayé
+      g.fillStyle = "#111827"; for (let i = 0; i < 3; i++) g.fillRect(cx - r + 1, cy + 5 + i * 6, r * 2 - 2, 3);
+      g.fillStyle = "#fcd9b6"; g.beginPath(); g.arc(cx, cy - 5, r * 0.78, 0, 7); g.fill();                                       // tête
+      g.fillStyle = couleur; g.beginPath(); g.arc(cx, cy - 8, r * 0.8, Math.PI, 0); g.fill(); g.fillRect(cx - r * 0.8, cy - 9, r * 1.6, 4);   // bonnet
+      g.fillStyle = "#0f172a"; g.fillRect(cx - r * 0.7, cy - 6, r * 1.4, 6);                                                     // masque
+      g.fillStyle = "#fff"; const ox = (dx || 0) * 1.5, oy = (dy || 0) * 1;
+      g.beginPath(); g.arc(cx - 4 + ox, cy - 3 + oy, 2, 0, 7); g.arc(cx + 4 + ox, cy - 3 + oy, 2, 0, 7); g.fill();
+      if (moi) { g.strokeStyle = "#fff"; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, r + 8, 0, 7); g.stroke(); }
+      g.fillStyle = "#fff"; g.font = "bold 12px sans-serif"; g.textAlign = "center"; g.fillText(nom, cx, cy - r - 12);
+      g.globalAlpha = 1;
+    }
+    function monstre(x, y, m) {                                               // le policier (casquette, uniforme, gyrophare)
+      const cx = x * T, cy = y * T, r = T * 0.4, fort = m.etat === "ruee" || m.sprint, clign = Math.floor(anim * 6) % 2 === 0;
       g.globalAlpha = m.phase ? 0.45 : 1;
-      const couleur = m.humain ? "#a855f7" : m.etat === "ruee" ? "#ef4444" : m.etat === "feinte" ? "#f59e0b" : "#dc2626";
-      if (m.etat === "ruee" || m.sprint) { g.fillStyle = "rgba(239,68,68,.3)"; g.beginPath(); g.arc(cx, cy, r * 1.7 + 3 * Math.sin(anim * 20), 0, 7); g.fill(); }
-      g.fillStyle = couleur; g.beginPath(); g.arc(cx, cy - 2, r, Math.PI, 0); g.lineTo(cx + r, cy + r - 2);
-      for (let i = 0; i < 4; i++) g.lineTo(cx + r - (i + 0.5) * (r * 2 / 4), cy + r - 2 - (i % 2 === 0 ? 7 : 0));
-      g.lineTo(cx - r, cy + r - 2); g.closePath(); g.fill();
-      const ox = (m.dx || 0) * 3, oy = (m.dy || 0) * 3;
-      for (const s of [-1, 1]) { g.fillStyle = "#fff"; g.beginPath(); g.arc(cx + s * 6, cy - 4, 5, 0, 7); g.fill(); g.fillStyle = m.etat === "feinte" ? "#f59e0b" : "#1d4ed8"; g.beginPath(); g.arc(cx + s * 6 + ox, cy - 4 + oy, 2.5, 0, 7); g.fill(); }
-      if (m.humain && m.nom) { g.fillStyle = "#e9d5ff"; g.font = "bold 12px sans-serif"; g.textAlign = "center"; g.fillText("👹 " + m.nom, cx, cy - r - 8); }
-      else if (m.etat === "feinte") { g.fillStyle = "#f59e0b"; g.font = "bold 18px sans-serif"; g.textAlign = "center"; g.fillText("?", cx, cy - r - 6); }
-      else if (m.etat === "ruee") { g.fillStyle = "#ef4444"; g.font = "bold 18px sans-serif"; g.textAlign = "center"; g.fillText("!!", cx, cy - r - 6); }
+      if (fort) { g.fillStyle = clign ? "rgba(239,68,68,.35)" : "rgba(59,130,246,.35)"; g.beginPath(); g.arc(cx, cy, r * 1.9 + 3 * Math.sin(anim * 20), 0, 7); g.fill(); }
+      g.fillStyle = "rgba(0,0,0,.25)"; g.beginPath(); g.ellipse(cx, cy + r + 3, r, 4, 0, 0, 7); g.fill();
+      const pas = (m.dx || m.dy) ? Math.sin(anim * 14) * 3 : 0;
+      g.fillStyle = "#0b1b4d"; g.fillRect(cx - 8 + pas, cy + r - 4, 6, 8); g.fillRect(cx + 2 - pas, cy + r - 4, 6, 8);          // jambes
+      g.fillStyle = m.humain ? "#4c1d95" : "#1d4ed8"; g.fillRect(cx - r, cy - 4, r * 2, r + 4);                                  // veste
+      g.fillStyle = "#facc15"; g.beginPath(); g.arc(cx - 6, cy + 2, 3, 0, 7); g.fill();                                          // badge
+      g.fillStyle = "#fcd9b6"; g.beginPath(); g.arc(cx, cy - 9, r * 0.68, 0, 7); g.fill();                                       // tête
+      g.fillStyle = "#0f172a"; g.fillRect(cx - r * 0.75, cy - 18, r * 1.5, 6); g.fillRect(cx - r * 0.95, cy - 13, r * 1.9, 3);   // casquette
+      g.fillStyle = "#facc15"; g.fillRect(cx - 2, cy - 18, 4, 4);
+      const ox = (m.dx || 0) * 2, oy = (m.dy || 0) * 1.5;
+      g.fillStyle = "#111"; g.beginPath(); g.arc(cx - 4 + ox, cy - 8 + oy, 2, 0, 7); g.arc(cx + 4 + ox, cy - 8 + oy, 2, 0, 7); g.fill();
+      g.strokeStyle = "#7f1d1d"; g.lineWidth = 2; g.beginPath(); g.moveTo(cx - 3, cy - 3); g.lineTo(cx + 3, cy - 3); g.stroke();   // moustache sérieuse
+      g.fillStyle = clign ? "#ef4444" : "#3b82f6"; g.fillRect(cx - 4, cy - 24, 8, 5);                                            // gyrophare
+      g.fillStyle = "#e2e8f0"; g.fillRect(cx - 5, cy - 20, 10, 2);
+      if (m.humain && m.nom) { g.fillStyle = "#e9d5ff"; g.font = "bold 12px sans-serif"; g.textAlign = "center"; g.fillText("🚔 " + m.nom, cx, cy - r - 16); }
+      else if (m.etat === "feinte") { g.fillStyle = "#f59e0b"; g.font = "bold 18px sans-serif"; g.textAlign = "center"; g.fillText("?", cx, cy - r - 16); }
+      else if (m.etat === "ruee") { g.fillStyle = "#ef4444"; g.font = "bold 18px sans-serif"; g.textAlign = "center"; g.fillText("!!", cx, cy - r - 16); }
       g.globalAlpha = 1;
     }
     let raf, dtF = 0.016;
@@ -112,7 +143,7 @@ const CHASSE = (() => {
         const a = (loc && !loc.mon && p.id === monId && !p.pris) ? { x: loc.x, y: loc.y } : lisser(p.id, p.x, p.y);
         if (loc && !loc.mon && p.id === monId) { p = { ...p, dx: loc.dx, dy: loc.dy, sprint: p.sprint || loc.sprint > 0, inv: p.inv || loc.inv > 0 }; }
         if (p.pris) { g.fillStyle = "rgba(148,163,184,.55)"; g.font = "bold 20px sans-serif"; g.textAlign = "center"; g.fillText("✖", a.x * T, a.y * T + 7); continue; }
-        pacman(a.x, a.y, p.dx, p.dy, COULEURS[p.num % COULEURS.length], p.nom, p.id === monId, p.sprint, p.inv);
+        pacman(a.x, a.y, p.dx, p.dy, COULEURS[p.num % COULEURS.length], p.nom, p.id === monId, p.sprint, p.inv, p.num);
       }
       const mi = loc && loc.mon ? { ...etat.monstre, dx: loc.dx, dy: loc.dy, sprint: etat.monstre.sprint || loc.sprint > 0, phase: etat.monstre.phase || loc.phase > 0 } : etat.monstre;
       const am = loc && loc.mon ? { x: loc.x, y: loc.y } : lisser("monstre", etat.monstre.x, etat.monstre.y); monstre(am.x, am.y, mi);
@@ -126,10 +157,10 @@ const CHASSE = (() => {
       g.textAlign = "right"; g.fillStyle = cd > 0 ? "#94a3b8" : "#4ade80";
       g.fillText(jeSuisMonstre ? (cd > 0 ? `Sprint dans ${cd.toFixed(1)} s` : "Sprint prêt (Espace) !") : moi ? (moi.pris ? "Tu as été attrapé… regarde la fin !" : cd > 0 ? `Sprint dans ${cd.toFixed(1)} s` : "Sprint prêt (Espace) !") : "", W * T - 8, 18);
       const cap = loc ? loc.cap : (jeSuisMonstre ? etat.monstre.cap : moi ? moi.cap : 0);
-      if (jeSuisMonstre || (moi && !moi.pris)) { g.textAlign = "left"; g.fillStyle = cap > 0 ? "#94a3b8" : "#c084fc"; g.fillText(jeSuisMonstre ? (cap > 0 ? `Murs dans ${cap.toFixed(0)} s` : "E : traverser les murs !") : (cap > 0 ? `Invisibilité dans ${cap.toFixed(0)} s` : "E : invisibilité !"), 8, H * T - 10); }
-      if (jeSuisMonstre && etat.phase === "jeu") { g.fillStyle = "rgba(168,85,247,.9)"; g.font = "bold 16px sans-serif"; g.textAlign = "center"; g.fillText("👹 Tu es le monstre : attrape-les tous !", W * T / 2, H * T - 10); }
+      if (jeSuisMonstre || (moi && !moi.pris)) { g.textAlign = "left"; g.fillStyle = cap > 0 ? "#94a3b8" : "#c084fc"; g.fillText(jeSuisMonstre ? (cap > 0 ? `Murs (police) dans ${cap.toFixed(0)} s` : "E : traverser les murs !") : (cap > 0 ? `Invisibilité dans ${cap.toFixed(0)} s` : "E : invisibilité !"), 8, H * T - 10); }
+      if (jeSuisMonstre && etat.phase === "jeu") { g.fillStyle = "rgba(168,85,247,.9)"; g.font = "bold 16px sans-serif"; g.textAlign = "center"; g.fillText("👹 Tu es le policier : attrape-les tous !", W * T / 2, H * T - 10); }
       if (moi && moi.pris && !dernierSon) { dernierSon = true; bip && bip([[300, 0.1], [200, 0.15], [120, 0.25]], "sawtooth", 0.08); }
-      if (etat.phase === "fini") { g.fillStyle = "rgba(2,6,23,.6)"; g.fillRect(0, H * T / 2 - 30, W * T, 60); g.fillStyle = "#fff"; g.font = "bold 28px sans-serif"; g.textAlign = "center"; g.fillText(vivants ? "Les survivants ont tenu bon !" : "Le monstre a gagné !", W * T / 2, H * T / 2 + 10); }
+      if (etat.phase === "fini") { g.fillStyle = "rgba(2,6,23,.6)"; g.fillRect(0, H * T / 2 - 30, W * T, 60); g.fillStyle = "#fff"; g.font = "bold 28px sans-serif"; g.textAlign = "center"; g.fillText(vivants ? "Les survivants ont tenu bon !" : "La police a gagné !", W * T / 2, H * T / 2 + 10); }
     }
     raf = requestAnimationFrame(boucle);
     function reconcilier(m) {
