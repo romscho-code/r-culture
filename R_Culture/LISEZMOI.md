@@ -288,3 +288,7 @@ Dans le salon, le bouton **« Copier le lien d'invitation »** donne une adresse
 ## Version 9l
 - **Supprimer une question (hôte)** : petit bouton 🗑 discret en bas à gauche, visible uniquement pour l'hôte et uniquement sur les questions de : personnes connues, matières scolaires, énigmes du Père Fouras, autres thèmes, estimation, pièges, listes à compléter (jamais sur les mini-jeux). Il faut cliquer deux fois (confirmation). La question n'est plus jamais proposée (fichier `questions-bannies.json`, qui est effacé quand Render redémarre le site gratuit).
 - **Niveaux et XP** : bouton « Mon profil » en haut à droite. L'XP (gagnée à la fin de chaque partie) est liée au pseudo et gardée dans le navigateur. 30 niveaux : têtes (18), couleurs de pseudo (simple → dégradé, néon, arc-en-ciel animé, or, galaxie, lave), cadres, thèmes de couleurs du site, titres. Les autres joueurs voient ta tête, ton pseudo stylé et ton niveau.
+
+## Version 9m
+- Mimes et indices / Dessin en équipe : le mot secret n'était plus affiché quand le meneur/dessinateur changeait (on voyait « ?????? »). Corrigé.
+- Qui est l'intrus : les cartes à cliquer étaient reconstruites en permanence et le clic était perdu (jeu « figé »). Corrigé.

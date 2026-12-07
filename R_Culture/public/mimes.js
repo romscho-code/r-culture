@@ -36,7 +36,7 @@ const MIMES = (() => {
     }
     const tic = setInterval(maj, 500);
     actif = { recevoir(m) {
-      if (m.k === "etat") { if (etat && etat.meneur !== m.meneur) { secret = null; refus = ""; } etat = m; if (m.meneur !== monId) secret = null; maj(); }
+      if (m.k === "etat") { if (etat && etat.meneur !== m.meneur) refus = ""; etat = m; if (m.meneur !== monId) secret = null; maj(); }
       else if (m.k === "mot") { secret = m.mot; refus = ""; maj(); }
       else if (m.k === "refus") { refus = m.texte; bip && bip([[200, 0.15]], "sawtooth", 0.06); maj(); }
       else if (m.k === "trouve") { info = `✅ ${m.par} a trouvé « ${m.mot} » !`; refus = ""; bip && bip([[660, 0.08], [880, 0.1]], "triangle", 0.06); maj(); }

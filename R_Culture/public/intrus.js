@@ -16,7 +16,7 @@ const INTRUS = (() => {
     const score = document.createElement("div"); score.className = "pfc-score";
     boite.append(haut, mot, liste, form, msg, score); scene.append(boite);
     $("#mj-info").textContent = "Même mot pour tous… sauf pour l'intrus. Donne un indice, puis vote !";
-    let d = null, recu = 0;
+    let d = null, recu = 0, sigListe = "";
     form.onsubmit = ev => { ev.preventDefault(); const t = champ.value.trim(); if (!t || !d || d.phase !== "indices") return; post({ a: "indice", t }); champ.value = ""; };
     function carte(m, extra) {
       const e = document.createElement("div"); e.style.cssText = "background:#16213e;border:2px solid #334155;border-radius:12px;padding:8px 14px;min-width:130px;text-align:center" + (extra || "");
@@ -29,15 +29,19 @@ const INTRUS = (() => {
       haut.textContent = titres[d.phase] || "";
       mot.innerHTML = d.mot ? `<div style="font-size:.85rem;color:#94a3b8">Ton mot secret</div><div style="font-size:2rem;font-weight:900;color:#facc15">${d.mot.toUpperCase()}</div>` : "";
       form.style.display = d.phase === "indices" ? "flex" : "none";
+      const sig = JSON.stringify([d.phase, d.manche, d.monVote, d.membres, d.revele && d.revele.intrus]);
+      if (sig !== sigListe) {   // on ne reconstruit les cartes que si quelque chose a changé (sinon le clic est perdu)
+      sigListe = sig;
       liste.replaceChildren();
       d.membres.forEach(m => {
         const e = carte(m, d.phase === "vote" && !d.monVote ? ";cursor:pointer;border-color:#f87171" : "");
         const moi = m.id === monId;
         e.innerHTML = `<b>${m.nom}${moi ? " (toi)" : ""}</b><div style="font-size:1.1rem;min-height:1.5rem;margin-top:4px">${m.indice ? "« " + m.indice.replace(/</g, "&lt;") + " »" : d.phase === "indices" ? "…" : "—"}</div>` + (d.phase === "vote" ? `<div style="font-size:.8rem;color:#94a3b8">${m.aVote ? "a voté ✔" : "réfléchit…"}</div>` : "");
         if (d.monVote === m.id) e.style.borderColor = "#4ade80";
-        if (d.phase === "vote" && !d.monVote) e.onclick = () => { post({ a: "vote", cible: m.id }); bip && bip([[500, 0.06]], "triangle", 0.06); };
+        if (d.phase === "vote" && !d.monVote) e.onmousedown = () => { post({ a: "vote", cible: m.id }); bip && bip([[500, 0.06]], "triangle", 0.06); };
         liste.append(e);
       });
+      }
       if (d.phase === "indices") msg.textContent = "Un seul mot : assez précis pour que tes coéquipiers te reconnaissent, assez vague pour ne pas trahir ton mot si tu es l'intrus !";
       else if (d.phase === "vote") msg.textContent = d.monVote ? "Vote enregistré, en attente des autres…" : "Clique sur le joueur que tu soupçonnes (toi compris si tu penses être l'intrus).";
       else if (d.phase === "revele" && d.revele) {

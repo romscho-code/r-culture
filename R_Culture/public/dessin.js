@@ -65,7 +65,7 @@ const DESSIN = (() => {
     if (!document.querySelector("#mj-scene")) return;
     actif = {
       recevoir(m) {
-        if (m.k === "etat") { const avant = etat && etat.dessinateur; etat = m; if (avant !== m.dessinateur) { mot = null; } if (m.dessinateur !== monId) mot = null; maj(); }
+        if (m.k === "etat") { etat = m; if (m.dessinateur !== monId) mot = null; maj(); }
         else if (m.k === "mot") { mot = m.mot; maj(); }
         else if (m.k === "efface") { vider(); }
         else if (m.k === "trace") { let p = m.nouveau ? null : dernierRecu; for (const q of m.pts) { trait(p || q, q, m.gomme); p = q; } dernierRecu = p; }
