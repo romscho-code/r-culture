@@ -35,7 +35,7 @@ async function entrer(route) {
   localStorage.setItem("rc-pseudo", nom);
   try {
     session = null;
-    const d = await post(route, { nom, salle: $("#code").value });
+    const d = await post(route, { nom, salle: $("#code").value, look: PROFIL.look() });
     session = { salle: d.salle, id: d.id, jeton: d.jeton };
     sessionStorage.setItem("rc-session", JSON.stringify(session));
     connecter();
@@ -61,6 +61,8 @@ function connecter() {
   source.onmessage = e => afficher(JSON.parse(e.data));
   source.addEventListener("bluffer", e => { if (typeof BLUFFER !== "undefined") BLUFFER.recevoir(JSON.parse(e.data)); });
   source.addEventListener("chasse", e => { if (typeof CHASSE !== "undefined") CHASSE.recevoir(JSON.parse(e.data)); });
+  source.addEventListener("mimes", e => { if (typeof MIMES !== "undefined") MIMES.recevoir(JSON.parse(e.data)); });
+  source.addEventListener("intrus", e => { if (typeof INTRUS !== "undefined") INTRUS.recevoir(JSON.parse(e.data)); });
   source.addEventListener("dessin", e => { if (typeof DESSIN !== "undefined") DESSIN.recevoir(JSON.parse(e.data)); });
   source.addEventListener("morpion", e => { if (typeof MORPION !== "undefined") MORPION.recevoir(JSON.parse(e.data)); });
   source.addEventListener("fl", e => { if (typeof FLECHES !== "undefined") FLECHES.recevoir(JSON.parse(e.data)); });
@@ -98,12 +100,15 @@ function afficher(e) {
   if (["question", "revelation", "pause"].includes(e.etat)) afficherJeu(e);
   else arreterChrono();
   if (["minijeu-intro", "minijeu"].includes(e.etat)) afficherMiniJeu(e);
-  else { if (typeof MiniJeux !== "undefined") MiniJeux.arreter(); if (typeof FLECHES !== "undefined") FLECHES.arreter(); if (typeof MORPION !== "undefined") MORPION.arreter(); if (typeof DESSIN !== "undefined") DESSIN.arreter(); if (typeof CHASSE !== "undefined") CHASSE.arreter(); if (typeof BLUFFER !== "undefined") BLUFFER.arreter(); }
+  else { if (typeof MiniJeux !== "undefined") MiniJeux.arreter(); if (typeof FLECHES !== "undefined") FLECHES.arreter(); if (typeof MORPION !== "undefined") MORPION.arreter(); if (typeof DESSIN !== "undefined") DESSIN.arreter(); if (typeof CHASSE !== "undefined") CHASSE.arreter(); if (typeof BLUFFER !== "undefined") BLUFFER.arreter(); if (typeof MIMES !== "undefined") MIMES.arreter(); if (typeof INTRUS !== "undefined") INTRUS.arreter(); }
   if (e.etat === "correction") afficherCorrection(e, hote);
-  if (e.etat === "fin") afficherFin(e, hote);
+  if (e.etat === "fin") { afficherFin(e, hote); PROFIL.partieTerminee(e, session.id); }
+  const bb = $("#btn-bannir"); bb.classList.toggle("cache", !(hote && e.bannissable && ["question", "revelation", "pause"].includes(e.etat)));
+  if (bb.classList.contains("cache")) { bb.classList.remove("sur"); bb.textContent = "🗑"; }
 }
 
 function afficherJoueurs(e) {
+  const moiJ = e.joueurs.find(j => j.id === session.id); if (moiJ) PROFIL.definirMoi(moiJ.nom);
   $("#nb-joueurs").textContent = `(${e.joueurs.length})`;
   const caches = e.joueurs.some(j => j.score === null);
   $("#scores-caches").classList.toggle("cache", !caches);
@@ -111,7 +116,7 @@ function afficherJoueurs(e) {
     const li = el("li");
     if (j.id === session.id) li.classList.add("moi");
     if (!j.connecte) li.classList.add("absent");
-    const nom = el("span", "nom", j.nom);
+    const nom = el("span", "nom"); nom.append(PROFIL.pastille(j.nom, j.look));
     const sous = el("small", j.aRepondu ? "repondu" : "",
       [j.id === e.hoteId ? "hôte" : "", !j.connecte ? "déconnecté" : "", j.aRepondu ? "✓ a répondu" : ""].filter(Boolean).join(" · "));
     if (sous.textContent) nom.append(sous);
@@ -260,6 +265,13 @@ function afficherJeu(e) {
   $("#form-reponse").classList.toggle("cache", !enQuestion);
   if (nouvelle) setTimeout(() => { if (!$("#reponse").disabled) $("#reponse").focus(); }, 30);
   $("#statut-reponse").classList.toggle("cache", !enQuestion);
+  const ba = $("#btn-abandon"); ba.classList.toggle("cache", !enQuestion);
+  if (enQuestion && e.abandons) {
+    const oui = !!(moi && moi.abandon);
+    ba.classList.toggle("oui", oui);
+    ba.textContent = (oui ? "✔ Tu veux passer" : "⏭️ Abandonner la question") + ` (${e.abandons.n}/${e.abandons.total} — tout le monde doit cliquer)`;
+    ba.onclick = () => post("abandon", oui ? { annuler: true } : {}).catch(() => {});
+  }
   $("#pause").classList.toggle("cache", e.etat !== "pause");
   $("#revelation").classList.toggle("cache", e.etat !== "revelation");
   $("#vue-jeu").classList.toggle("revele", e.etat === "revelation");
@@ -383,8 +395,14 @@ const MJ_TEXTES = {
   ordre: { emoji: "1️⃣", titre: "Ordre croissant", regles: "Les nombres de 1 à 16 sont dispersés dans une grille : clique-les dans l'ordre, 1, 2, 3… le plus vite possible. Chaque erreur ajoute 0,5 seconde." },
   comparer: { emoji: "⚖️", titre: "Le plus grand résultat", regles: "Deux calculs s'affichent : clique celui qui donne le PLUS GRAND résultat (attention aux priorités : × avant +). 10 fois. Erreur = +2 s." },
   compte: { emoji: "👁️", titre: "Compte vite", regles: "Un nuage de symboles s'affiche pendant 2,5 secondes, puis disparaît : combien y avait-il d'un symbole donné ? Choisis la bonne réponse. 6 fois, erreur = +3 s." },
+  ballon: { emoji: "🎈", titre: "Gonfle le ballon", regles: "6 ballons à gonfler. ESPACE = pomper (la 1re pompe vaut 1 pt, la 2e fait 3 pts au total, la 3e 6 pts… ça monte vite), ENTRÉE = encaisser les points du ballon. Mais chaque ballon peut éclater à tout moment (limite cachée, identique pour tous) : tu perds alors ses points. Le plus de points gagne." },
+  saute: { emoji: "🤸", titre: "Saute-corde", regles: "La corde passe de plus en plus vite. Appuie sur ESPACE pour sauter au bon moment : si la corde te touche, c'est fini. Le plus de sauts réussis gagne (60 s maximum)." },
+  pieces: { emoji: "🧺", titre: "Panier de pièces", regles: "Déplace ton panier avec ← et → (ou Q et D) pour attraper ce qui tombe : 🟡 +1 point, 🪙 +3 points, mais 💣 −4 points ! Le plus de points en 40 secondes gagne." },
+  sprint: { emoji: "🏃", titre: "Sprint alterné", regles: "Alterne les touches ← et → (ou Q et D) le plus vite possible : une foulée par touche, et appuyer deux fois sur la même ne compte pas. 70 foulées pour franchir la ligne : le plus rapide gagne." },
   labyrinthe: { emoji: "🧭", titre: "Labyrinthe", regles: "Le même labyrinthe pour tous les joueurs : pars de la case verte (en haut à gauche) et rejoins le drapeau 🏁 (en bas à droite) le plus vite possible, avec les flèches ou ZQSD (reste appuyé pour avancer). Les cases déjà visitées restent colorées. Le plus rapide gagne." },
   code: { emoji: "🔐", titre: "Code secret", regles: "Un code secret de 3 chiffres DIFFÉRENTS (de 1 à 6) est caché. Propose un code : ● = bon chiffre bien placé, ○ = bon chiffre mal placé. Chaque essai ajoute 3 secondes : cherche malin !" },
+  mimes: { emoji: "🗣️", titre: "Mimes et indices", regles: "Jeu d'équipe (rouge contre bleu). Dans chaque équipe, un joueur voit un mot secret et le fait deviner en écrivant des indices — sans jamais citer le mot (ni sa racine : l'indice est refusé). Ses coéquipiers tapent leurs propositions. Dès qu'un mot est trouvé, un autre joueur de l'équipe prend le relais. L'équipe qui trouve le plus de mots gagne. À partir de 4 joueurs." },
+  intrus: { emoji: "🕵️", titre: "Qui est l'intrus ?", regles: "Jeu d'équipe (rouge contre bleu), 4 manches. Dans chaque équipe, tous reçoivent le MÊME mot secret, sauf un intrus qui reçoit un mot voisin (sans le savoir !). Chacun donne un indice d'un seul mot, puis l'équipe vote pour démasquer l'intrus (tu peux voter pour toi). Intrus démasqué (strictement le plus voté) = 1 point pour l'équipe. L'équipe qui démasque le plus d'intrus gagne. À partir de 4 joueurs." },
   dessin: { emoji: "🎨", titre: "Dessin en équipe", regles: "Dans chaque équipe, un joueur dessine le mot secret au trait noir (gomme et « tout effacer » possibles, interdit d'écrire des lettres !) et ses coéquipiers tapent leurs propositions. Dès qu'un mot est trouvé, un autre joueur de l'équipe devient dessinateur et un nouveau mot arrive. Tu peux passer un mot trop difficile. Après 2 minutes, l'équipe qui a fait deviner le plus de mots gagne." },
   bluffer: { emoji: "🔫", titre: "Bluffer de l'année", regles: "Inspiré de Liar's Bar. Chaque manche, une carte est tirée au sort (As, Roi ou Dame) : à ton tour, pose 1 à 3 cartes face cachée en prétendant que ce sont des cartes de ce type — tu peux mentir ! Le joueur suivant peut te croire (et poser à son tour) ou crier « Menteur ! » : les cartes sont retournées. Si tu mentais, tu tires sur toi avec le revolver ; sinon c'est lui qui tire. Le joker 🃏 compte pour n'importe quelle carte. La carte de la mort 💀 (noire) est rare (environ une manche sur huit) : si elle est retournée, tous les AUTRES joueurs doivent tirer, sur eux-mêmes ou sur un autre joueur (pas sur celui qui l'a posée). Revolver : 1 chance sur 3 de mourir au premier tir, puis 1 sur 2, puis 1 sur 1. Si tu n'as plus de cartes, tu dois crier « Menteur ! ». Le dernier survivant gagne. Seul ou en petit nombre, des robots complètent la table." },
   morpion: { emoji: "❌", titre: "Morpion", regles: "3 parties de morpion, chacune contre un autre joueur (un robot 🤖 si tu es seul ou en nombre impair). Clique une case (ou touche 1 à 9) : tu as 6 secondes par coup, sinon un coup est joué au hasard. Aligne 3 symboles : victoire = 2 points, match nul = 1 point. Le plus de points gagne." },
@@ -402,7 +420,7 @@ function afficherMiniJeu(e) {
   const spectateur = !!duel && !duel.some(d => d.id === session.id);
   const nomsDuel = duel ? `⚔️ ${duel[0].nom}  contre  ${duel[1].nom}` : "";
   if (e.etat === "minijeu-intro") {
-    mjLance = false; MiniJeux.arreter(); FLECHES.arreter(); MORPION.arreter(); DESSIN.arreter(); CHASSE.arreter(); BLUFFER.arreter();
+    mjLance = false; MiniJeux.arreter(); FLECHES.arreter(); MORPION.arreter(); DESSIN.arreter(); CHASSE.arreter(); BLUFFER.arreter(); MIMES.arreter(); INTRUS.arreter();
     $("#mj-intro").classList.remove("cache"); $("#mj-jeu").classList.add("cache"); $("#mj-fini").classList.add("cache");
     $("#mj-etiq").textContent = (duel ? "Duel" : "Mini-jeu") + ` · manche ${e.manche} / ${e.totalManches}`;
     $("#mj-titre").textContent = t.titre; $("#mj-emoji").textContent = t.emoji; $("#mj-regles").textContent = t.regles;
@@ -452,6 +470,8 @@ function afficherMiniJeu(e) {
       else enAttente = setTimeout(() => { dernierEnvoi = Date.now(); post("mjprogres", { texte }).catch(() => {}); }, 350); } : null;
     if (m.jeu === "chasse" || m.jeu === "chasse2") { $("#mj-nom").textContent = t.emoji + " " + t.titre; CHASSE.demarrer(session.id, corps => post("chasse", corps).catch(() => {}), bip); return; }
     if (m.jeu === "bluffer") { $("#mj-nom").textContent = t.emoji + " " + t.titre; BLUFFER.demarrer(session.id, corps => post("bluffer", corps).catch(() => {}), bip); return; }
+    if (m.jeu === "mimes") { $("#mj-nom").textContent = t.emoji + " " + t.titre; MIMES.demarrer(session.id, corps => post("mimes", corps).catch(() => {}), bip); return; }
+    if (m.jeu === "intrus") { $("#mj-nom").textContent = t.emoji + " " + t.titre; INTRUS.demarrer(session.id, corps => post("intrus", corps).catch(() => {}), bip); return; }
     if (m.jeu === "dessin") { $("#mj-nom").textContent = t.emoji + " " + t.titre; DESSIN.demarrer(session.id, corps => post("dessin", corps).catch(() => {}), bip); return; }
     if (m.jeu === "morpion") { $("#mj-nom").textContent = t.emoji + " " + t.titre; MORPION.demarrer(session.id, corps => post("morpion", corps).catch(() => {}), bip); return; }
     if (m.jeu === "fl") { $("#mj-nom").textContent = t.emoji + " " + t.titre; FLECHES.demarrer(session.id, m.graine, corps => post("fl", corps).catch(() => {}), bip); return; }
@@ -633,7 +653,7 @@ function afficherFin(e, hote) {
   const exaequo = e.joueurs.filter(j => premier && j.score === premier.score);
   $("#gagnant").textContent = !premier ? "" : exaequo.length > 1 ? "Égalité : " + exaequo.map(j => j.nom).join(", ") : premier.nom + " gagne !";
   $("#classement").replaceChildren(...e.joueurs.map((j, i) => {
-    const li = el("li"); li.append(el("span", null, `${i + 1}. ${j.nom}`), el("b", null, pts(j.score))); return li;
+    const li = el("li"); li.append((() => { const s = el("span", "ligne-classement", `${i + 1}. `); s.append(PROFIL.pastille(j.nom, j.look)); return s; })(), el("b", null, pts(j.score))); return li;
   }));
   $("#btn-rejouer").classList.toggle("cache", !hote);
   $("#fin-invite").classList.toggle("cache", hote);
@@ -683,3 +703,15 @@ document.addEventListener("keydown", ev => {
 });
 
 
+
+
+// ---------- hôte : supprimer définitivement la question en cours (bouton discret en bas à gauche) ----------
+(() => {
+  const b = document.getElementById("btn-bannir"); let t = null;
+  b.addEventListener("click", async () => {
+    if (!b.classList.contains("sur")) { b.classList.add("sur"); b.textContent = "Supprimer pour toujours ? Re-clique"; clearTimeout(t); t = setTimeout(() => { b.classList.remove("sur"); b.textContent = "🗑"; }, 3500); return; }
+    clearTimeout(t); b.classList.remove("sur"); b.textContent = "🗑";
+    try { await post("bannir", {}); b.textContent = "✓ supprimée"; b.classList.add("fait"); setTimeout(() => { b.classList.remove("fait"); b.textContent = "🗑"; }, 2000); }
+    catch (e) { b.textContent = "✗ " + e.message; setTimeout(() => { b.textContent = "🗑"; }, 2500); }
+  });
+})();

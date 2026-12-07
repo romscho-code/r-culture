@@ -9,9 +9,10 @@
 <body>
 <div id="petit-ecran">R_Culture est conçu pour un écran d'ordinateur. Agrandis la fenêtre (au moins 1100 px de large).</div>
 
+<button type="button" class="btn-bannir cache" id="btn-bannir" title="Supprimer cette question pour les prochaines parties (hôte)">🗑</button>
 <header class="barre">
   <div class="logo"><img src="/logo.svg" alt="" class="logo-img"><span class="logo-mot"><b>R</b><i>_</i>Culture</span></div>
-  <div class="barre-info" id="barre-info"></div>
+  <div class="barre-droite"><button type="button" class="btn-profil" id="btn-profil">Mon profil</button><div class="barre-info" id="barre-info"></div></div>
 </header>
 
 <!-- ACCUEIL -->
@@ -145,6 +146,7 @@
         <button class="btn" id="btn-repondre">Valider <kbd>Entrée</kbd></button>
       </form>
       <p id="statut-reponse" class="statut"></p>
+      <button type="button" class="btn-abandon cache" id="btn-abandon"></button>
       <div id="pause" class="pause cache">Réponse enregistrée — question suivante…</div>
       <div id="revelation" class="revelation cache">
         <div class="carte-reponse">
@@ -243,7 +245,10 @@
 <script src="/dessin.js"></script>
 <script src="/chasse.js"></script>
 <script src="/bluffer.js"></script>
+<script src="/mimes.js"></script>
+<script src="/intrus.js"></script>
 <script src="/minijeux.js"></script>
+<script src="/profil.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

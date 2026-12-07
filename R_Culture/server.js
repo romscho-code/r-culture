@@ -35,6 +35,13 @@ function lireCorps(req) {
     req.on("end", () => { try { ok(s ? JSON.parse(s) : {}); } catch (e) { ko(e); } });
   });
 }
+// apparence cosmétique d'un joueur : seulement des identifiants courts (liste blanche de caractères), jamais de texte libre
+const nettoyerLook = l => {
+  if (!l || typeof l !== "object") return null;
+  const idc = v => /^[a-z0-9_-]{1,16}$/.test(String(v || "")) ? String(v) : null;
+  const n = Math.max(1, Math.min(99, parseInt(l.n, 10) || 1));
+  return { t: idc(l.t), c: idc(l.c), f: idc(l.f), ti: idc(l.ti), n };
+};
 const nettoyerNom = n => String(n || "").replace(/[\u0000-\u001f]/g, "").trim().slice(0, 20);
 const urlMedia = (s, m) => `/media/${s.code}/${m}?v=${s.partie}`;
 
@@ -77,14 +84,17 @@ function etatPublic(s) {
         : s.etat === "minijeu-intro" ? !!(s.prets && s.prets.has(j.id)) || !!(s.duellistes && !s.duellistes.includes(j.id))
         : s.etat === "minijeu" ? !!(s.rapports && s.rapports.has(j.id)) || !!(s.duellistes && !s.duellistes.includes(j.id)) : false,
       derniersPoints: derniers,
+      look: j.look || null,
+      abandon: s.etat === "question" && !!(s.abandons && s.abandons.has(j.id)),
     };
   });
   if (!cacherScores) joueurs.sort((a, b) => b.score - a.score || a.nom.localeCompare(b.nom));
   const e = {
     code: s.code, etat: s.etat, hoteId: s.hoteId, joueurs, reglages: s.reglages,
-    manche: s.manche + 1, totalManches: s.paquet.length, maintenant: Date.now()
+    partie: s.partie, manche: s.manche + 1, totalManches: s.paquet.length, maintenant: Date.now()
   };
   e.flux = (s.flux || []).slice(-6);
+  if (s.etat === "question") e.abandons = { n: s.abandons ? [...s.abandons].filter(id => { const x = s.joueurs.get(id); return x && x.connexions > 0; }).length : 0, total: actifs(s).length };
   if (["question", "revelation", "pause", "minijeu-intro", "minijeu"].includes(s.etat)) {
     const el = s.paquet[s.manche];
     if (el.minijeu) {
@@ -103,6 +113,7 @@ function etatPublic(s) {
     }
     e.finManche = s.finManche;
     e.duree = s.dureeManche;
+    e.bannissable = !el.minijeu && contenu.bannissable(el) && !el.bannie;
   }
   if (s.etat === "revelation") e.revelation = s.revelation;
   if (enCorrection) {
@@ -146,6 +157,7 @@ function demarrerManche(s) {
   s.manche++;
   if (s.manche >= s.paquet.length) return terminer(s);
   for (const j of s.joueurs.values()) { j.reponse = null; j.derniersPoints = null; }
+  s.abandons = new Set();
   const el = s.paquet[s.manche];
   s.revelation = null;
   if (el.minijeu) {                      // mini-jeu : écran d'explication, puis départ quand tout le monde a cliqué « OK »
@@ -166,7 +178,7 @@ function demarrerManche(s) {
         const h = m.length / 2;
         s.equipes = [{ nom: "🔴 Équipe Rouge", membres: m.slice(0, h) }, { nom: "🔵 Équipe Bleue", membres: m.slice(h) }];
       }
-      if ((!s.equipes || co.length < 4) && el.minijeu === "dessin") { s.equipes = null; return demarrerManche(s); }   // dessin : au moins 2 par équipe, sinon on passe la manche
+      if ((!s.equipes || co.length < 4) && EQ_GROUPES.includes(el.minijeu)) { s.equipes = null; return demarrerManche(s); }   // dessin : au moins 2 par équipe, sinon on passe la manche
     }
     if (el.duel) {                       // duel : 2 joueurs connectés qui ont le moins duellé (au hasard à égalité)
       const co = actifs(s);
@@ -256,7 +268,12 @@ const MOR = require("./morpionserveur");
 const DES = require("./dessinserveur");
 const CH = require("./chasseserveur");
 const BL = require("./blufferserveur");
+const MIM = require("./mimeserveur");
+const INT = require("./intrusserveur");
+const EQ_GROUPES = ["dessin", "mimes", "intrus"];                   // jeux d'équipe qui demandent au moins 2 joueurs par équipe
 const MJ = {
+  mimes: { duree: MIM.DUREE_MAX, mieux: "haut", unite: n => `${n} mot${n > 1 ? "s" : ""} trouvé${n > 1 ? "s" : ""}`, max: 100, solo: [3, 0] },
+  intrus: { duree: INT.DUREE_MAX, mieux: "haut", unite: n => `${n} intrus démasqué${n > 1 ? "s" : ""}`, max: 10, solo: [3, 0] },
   bluffer: { duree: BL.DUREE_MAX, mieux: "haut", unite: n => n % 10 === 0 ? "éliminé" : "survivant", max: 100000, solo: [33, 0] },
   chasse: { duree: CH.DUREE_MAX + 2, mieux: "haut", unite: n => `${(n / 1000).toFixed(1).replace(".", ",")} s`, max: 80000, solo: [50000, 0] },
   chasse2: { duree: CH.DUREE_MAX + 2, mieux: "haut", unite: n => `${(n / 1000).toFixed(1).replace(".", ",")} s`, max: 80000, solo: [50000, 0] },
@@ -272,6 +289,10 @@ const MJ = {
   paires: { duree: 70, mieux: "bas", unite: n => `${sec(n)} s`, max: 120000, min: 4000, solo: [20000, 50000] },
   morpion: { duree: MOR.DUREE_MAX, mieux: "haut", unite: n => `${n - 1} pt${n - 1 > 1 ? "s" : ""}`, max: 100, solo: [4, 0] },
   fl: { duree: FL.DUREE_MAX, mieux: "haut", unite: n => `${(n / 1000).toFixed(1).replace(".", ",")} s`, max: 130000, solo: [60000, 0] },
+  ballon: { duree: 60, mieux: "haut", unite: n => `${n} pt${n > 1 ? "s" : ""}`, max: 400, solo: [120, 0] },
+  saute: { duree: 60, mieux: "haut", unite: n => `${n} saut${n > 1 ? "s" : ""}`, max: 120, solo: [30, 0] },
+  pieces: { duree: 40, mieux: "haut", unite: n => `${n} pt${n > 1 ? "s" : ""}`, max: 400, solo: [40, 0] },
+  sprint: { duree: 40, mieux: "bas", unite: n => `${sec(n)} s`, max: 80000, min: 4000, solo: [12000, 30000] },
   taupes: { duree: 30, mieux: "haut", unite: n => `${n} taupe${n > 1 ? "s" : ""}`, max: 120, solo: [25, 0] },
   simon: { duree: 60, mieux: "haut", unite: n => `niveau ${n}`, max: 40, solo: [9, 0] },
   calcul: { duree: 60, mieux: "bas", unite: n => `${sec(n)} s`, max: 90000, min: 3000, solo: [15000, 45000] },
@@ -310,6 +331,8 @@ function lancerMiniJeu(s) {
   if (el.minijeu === "morpion") demarrerMorpion(s);
   if (el.minijeu === "bluffer") demarrerBluffer(s);
   if (el.minijeu === "dessin") demarrerDessin(s);
+  if (el.minijeu === "mimes") demarrerMimes(s);
+  if (el.minijeu === "intrus") demarrerIntrus(s);
   if (el.minijeu === "chasse" || el.minijeu === "chasse2") demarrerChasse(s, el);
   diffuser(s);
 }
@@ -393,6 +416,47 @@ function demarrerDessin(s) {
       }, 1500);
     }
   }, 300);
+}
+
+// ---------- Mimes et indices (en équipe) ----------
+function viderMimes(s, g) {
+  for (const o of g.sortie.splice(0)) {
+    if (o.id) envoyerA(s, [o.id], "mimes", o.data);
+    else envoyerA(s, g.eq[o.eq].membres.map(m => m.id), "mimes", o.data);
+  }
+}
+function demarrerMimes(s) {
+  clearInterval(s.mimTimer);
+  s.mim = MIM.creer(s.equipes, s.debutMJ);
+  let fin = false;
+  s.mimTimer = setInterval(() => {
+    const g = s.mim;
+    if (!g || s.etat !== "minijeu" || salles.get(s.code) !== s) return clearInterval(s.mimTimer);
+    if (!g.lance && Date.now() >= g.debut) MIM.demarrer(g);
+    MIM.maj(g); viderMimes(s, g);
+    for (const e of g.eq) envoyerA(s, e.membres.map(m => m.id), "mimes", MIM.etatEquipe(g, e));
+    if (g.fini && !fin) {
+      fin = true;
+      setTimeout(() => { clearInterval(s.mimTimer); for (const [id, v] of MIM.scores(g)) s.rapports.set(id, v); s.mim = null; verifierTousRapports(s); }, 1500);
+    }
+  }, 300);
+}
+
+// ---------- Qui est l'intrus ? (en équipe) ----------
+function demarrerIntrus(s) {
+  clearInterval(s.intTimer);
+  const g = s.intr = INT.creer(s.equipes, s.debutMJ);
+  let fin = false, vu = -1, dernier = 0;
+  const envoyerTous = () => { for (const e of g.eq) for (const m of e.membres) envoyerA(s, [m.id], "intrus", INT.etatPour(g, m.id)); };
+  s.intTimer = setInterval(() => {
+    if (s.intr !== g || s.etat !== "minijeu" || salles.get(s.code) !== s) return clearInterval(s.intTimer);
+    const now = Date.now(); INT.maj(g, now);
+    if (g.v !== vu || now - dernier > 1000) { vu = g.v; dernier = now; envoyerTous(); }
+    if (g.fini && !fin) {
+      fin = true;
+      setTimeout(() => { clearInterval(s.intTimer); for (const [id, v] of INT.scores(g)) s.rapports.set(id, v); s.intr = null; verifierTousRapports(s); }, 2500);
+    }
+  }, 250);
 }
 
 // ---------- Bluffer de l'année ----------
@@ -497,7 +561,7 @@ function cloreEquipes(s, el, cfg, valide, meilleur) {
   const total = q => q.membres.reduce((n, m) => { const j = s.joueurs.get(m.id); return n + (j && valide(j) ? s.rapports.get(m.id) : cfg.mieux === "bas" ? cfg.max : 0); }, 0);
   const [A, B] = s.equipes, ta = total(A), tb = total(B);
   const gagnante = ta === tb ? null : (meilleur(ta, tb) ? A : B);
-  const affiche = (q, t) => el.minijeu === "dessin" ? cfg.unite(Math.round(t / q.membres.length)) : cfg.unite(t);
+  const affiche = (q, t) => EQ_GROUPES.includes(el.minijeu) ? cfg.unite(Math.round(t / q.membres.length)) : cfg.unite(t);
   const resultats = [...s.joueurs.values()].map(j => {
     const q = s.equipes.find(x => x.membres.some(m => m.id === j.id));
     if (!q) return { id: j.id, nom: j.nom, reponse: "", points: 0, fautes: null, raison: "mj", rang: null, texte: "spectateur" };
@@ -622,7 +686,7 @@ async function api(req, res, url) {
       if (s.joueurs.size >= MAX_JOUEURS) return json(res, 400, { erreur: "La partie est pleine." });
       if ([...s.joueurs.values()].some(j => j.nom.toLowerCase() === nom.toLowerCase())) return json(res, 400, { erreur: "Ce pseudo est déjà pris dans cette partie." });
     }
-    const j = { id: id(), jeton: jeton(), nom, score: 0, reponse: null, derniersPoints: null, connexions: 0 };
+    const j = { id: id(), jeton: jeton(), nom, score: 0, reponse: null, derniersPoints: null, connexions: 0, look: nettoyerLook(corps.look) };
     s.joueurs.set(j.id, j);
     if (!s.hoteId) s.hoteId = j.id;
     diffuser(s);
@@ -682,6 +746,32 @@ async function api(req, res, url) {
     return json(res, 200, { ok: true });
   }
 
+  if (route === "/api/profil") {                       // change l'apparence (tête, couleur du pseudo, cadre, niveau)
+    j.look = nettoyerLook(corps.look);
+    diffuser(s);
+    return json(res, 200, { ok: true });
+  }
+
+  if (route === "/api/bannir") {                       // l'hôte supprime définitivement la question en cours (catégories "questions" uniquement)
+    if (!hote) return json(res, 403, { erreur: "Seul l'hôte peut supprimer une question." });
+    if (!["question", "revelation", "pause"].includes(s.etat)) return json(res, 400, { erreur: "Pas de question en cours." });
+    const el = s.paquet[s.manche];
+    if (!contenu.bannir(el)) return json(res, 400, { erreur: "Cette question ne peut pas être supprimée." });
+    el.bannie = true;
+    diffuser(s);
+    return json(res, 200, { ok: true });
+  }
+
+  if (route === "/api/abandon") {                      // abandonner la question : il faut que TOUS les joueurs connectés le demandent
+    if (s.etat !== "question") return json(res, 400, { erreur: "Pas de question en cours." });
+    if (!s.abandons) s.abandons = new Set();
+    if (corps.annuler) s.abandons.delete(j.id); else s.abandons.add(j.id);
+    diffuser(s);
+    const ac = actifs(s);
+    if (ac.length && ac.every(x => s.abandons.has(x.id))) cloreManche(s);
+    return json(res, 200, { ok: true });
+  }
+
   if (route === "/api/liste") {
     if (s.etat !== "question") return json(res, 400, { erreur: "Pas de question en cours." });
     const el = s.paquet[s.manche];
@@ -721,6 +811,15 @@ async function api(req, res, url) {
 
   if (route === "/api/dessin") {
     if (s.etat === "minijeu" && s.des) { DES.entree(s.des, j.id, corps); viderDessin(s, s.des); }
+    return json(res, 200, { ok: true });
+  }
+
+  if (route === "/api/mimes") {
+    if (s.etat === "minijeu" && s.mim) { MIM.entree(s.mim, j.id, corps); viderMimes(s, s.mim); }
+    return json(res, 200, { ok: true });
+  }
+  if (route === "/api/intrus") {
+    if (s.etat === "minijeu" && s.intr) INT.entree(s.intr, j.id, corps);
     return json(res, 200, { ok: true });
   }
 

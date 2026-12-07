@@ -280,7 +280,7 @@ async function construirePaquet(choixCategories, nombre, dejaVus = new Set()) {
     const cats = [];                         // chaque catégorie : tableau de sources, avec .id = identifiant de la catégorie
     for (const [cat, sous] of Object.entries(choixCategories || {})) {
       const sources = sourcesDe(cat, sous || [])
-        .map(groupes => groupes.map(g => melanger(niveau === 2 ? g.filter(e => !dejaVus.has(e.cle) && !retiree(e)) : niveau === 1 ? g.filter(e => !retiree(e)) : g)))
+        .map(groupes => groupes.map(g => melanger(niveau === 2 ? g.filter(e => !dejaVus.has(e.cle) && !retiree(e)) : niveau === 1 ? g.filter(e => !retiree(e)) : g.filter(e => !banni(e)))))
         .filter(s => s.some(g => g.length));
       if (sources.length) { sources.id = cat; cats.push(sources); }
     }
@@ -351,7 +351,13 @@ for (const k of ["taxons", "sons", "photos", "personnes", "descriptions"]) cache
 const MAX_APPARITIONS = 2;
 const apparitions = lireJson("historique-questions.json", {});
 const noterApparition = cle => { if (!cle) return; apparitions[cle] = (apparitions[cle] || 0) + 1; ecrireJson("historique-questions.json", apparitions); };
-const retiree = e => !e.minijeu && (apparitions[e.cle] || 0) >= MAX_APPARITIONS;
+// questions supprimées à la main par l'hôte (bouton discret) : plus jamais proposées
+const bannies = new Set(lireJson("questions-bannies.json", []));
+const CATS_BANNISSABLES = new Set(["personnes", "scolaire", "fouras", "autres", "estimation", "pieges", "listes"]);
+const bannissable = e => !!e && !e.minijeu && !!e.cle && CATS_BANNISSABLES.has(e.cat);
+const banni = e => !!e && !!e.cle && bannies.has(e.cle);
+const bannir = e => { if (!bannissable(e)) return false; bannies.add(e.cle); ecrireJson("questions-bannies.json", [...bannies]); return true; };
+const retiree = e => !e.minijeu && (banni(e) || (apparitions[e.cle] || 0) >= MAX_APPARITIONS);
 const liensCris = lireJson("liens-cris.json", {});       // id -> lien précis du cri (modifiable à la main)
 let choixImages = lireJson("choix-images.json", {});      // id -> numéro de la photo choisie dans la galerie
 
@@ -718,7 +724,7 @@ function validerChoix(choix) {
 const choixParDefaut = () => ({ drapeaux: CATALOGUE[0].sous.filter(s => s.defaut).map(s => s.id) });
 
 module.exports = {
-  catalogue, construirePaquet, noterApparition, retiree, octetsMedia, prechargerMedias, prechauffer, validerChoix, choixParDefaut,
+  catalogue, construirePaquet, noterApparition, retiree, bannir, bannissable, octetsMedia, prechargerMedias, prechauffer, validerChoix, choixParDefaut,
   urlsMedia, noterElement, detailElement, texteReponse, erreurs, cleMedia,
   octetsGalerie, changerImage, infoImage, listeGalerie,
   ANIMAUX, QUESTIONS_GROUPES, STRUCTURES, BASES_POOL, ESPECES_POOL, PERSONNES, CATALOGUE, sourcesDe

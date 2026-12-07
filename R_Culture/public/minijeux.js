@@ -14,7 +14,7 @@ const MiniJeux = (() => {
   const MOTS = ("maison jardin soleil voiture chemin fenêtre lumière montagne rivière orange banane fromage chocolat bateau avion train vélo école livre cahier stylo crayon table chaise lampe miroir tapis porte escalier cuisine salon chambre garage voisin ami famille enfant parent village ville pays océan plage sable vague nuage orage neige hiver printemps été automne forêt arbre feuille fleur oiseau cheval chien chat souris lapin renard loup ours poisson tortue serpent étoile lune planète fusée robot ordinateur clavier écran musique guitare piano tambour chanson danse théâtre cinéma voyage valise billet musée château pirate trésor dragon chevalier magicien sorcière aventure mystère courage vitesse énergie silence couleur rouge bleu vert jaune violet blanc noir gris rapide lent grand petit joyeux calme fort léger lourd chaud froid doux sucré salé pomme poire fraise cerise citron melon tomate carotte salade soupe gâteau bonbon pain beurre lait café thé jus eau glace feu terre air vent pluie arc-en-ciel horloge minute seconde matin midi soir nuit semaine mois année demain hier toujours jamais parfois souvent ensemble équipe victoire défi record partie joueur manette niveau score bonus").split(" ");
 
   const s2 = v => (v / 1000).toFixed(2).replace(".", ",");
-  const libelle = (jeu, v) => jeu === "corde" ? `${v} coups` : jeu === "taupes" ? `${v} taupe${v > 1 ? "s" : ""}` : jeu === "simon" ? `niveau ${v}` : ["calcul", "paires", "suite", "intrus", "anagramme", "ordre", "comparer", "compte", "code", "labyrinthe"].includes(jeu) ? `${s2(v)} s` : jeu === "pile" ? `écart total ${s2(v)} s` : ["cible", "chaine", "couleur"].includes(jeu) ? `${s2(v)} s` : jeu === "frappe" ? `${v} mot${v > 1 ? "s" : ""}` : jeu === "asteroides" ? `${(v / 1000).toFixed(1).replace(".", ",")} s de survie` : `${(v / 1000).toFixed(2).replace(".", ",")} s au total`;
+  const libelle = (jeu, v) => jeu === "corde" ? `${v} coups` : jeu === "ballon" ? `${v} pt${v > 1 ? "s" : ""}` : jeu === "saute" ? `${v} saut${v > 1 ? "s" : ""}` : jeu === "pieces" ? `${v} pt${v > 1 ? "s" : ""}` : jeu === "sprint" ? `${s2(v)} s` : jeu === "taupes" ? `${v} taupe${v > 1 ? "s" : ""}` : jeu === "simon" ? `niveau ${v}` : ["calcul", "paires", "suite", "intrus", "anagramme", "ordre", "comparer", "compte", "code", "labyrinthe"].includes(jeu) ? `${s2(v)} s` : jeu === "pile" ? `écart total ${s2(v)} s` : ["cible", "chaine", "couleur"].includes(jeu) ? `${s2(v)} s` : jeu === "frappe" ? `${v} mot${v > 1 ? "s" : ""}` : jeu === "asteroides" ? `${(v / 1000).toFixed(1).replace(".", ",")} s de survie` : `${(v / 1000).toFixed(2).replace(".", ",")} s au total`;
 
   function arreter() { if (actif) { actif.arreter(); actif = null; } }
 
@@ -30,7 +30,7 @@ const MiniJeux = (() => {
     const arreterTout = () => { mort = true; cancelAnimationFrame(raf); clearInterval(iv); clearTimeout(fin); nettoyages.forEach(f => f()); deco.classList.add("cache"); };
     actif = { arreter: () => { arreterTout(); } };
 
-    const jeux = { corde, frappe, asteroides, duel, cible, chaine, pile, couleur, taupes, simon, calcul, paires, suite, intrus, anagramme, ordre, comparer, compte, code, labyrinthe };
+    const jeux = { corde, frappe, asteroides, duel, cible, chaine, pile, couleur, taupes, simon, calcul, paires, suite, intrus, anagramme, ordre, comparer, compte, code, labyrinthe, ballon, saute, pieces, sprint };
     deco.classList.remove("cache");
     let dernier = null;
     iv = setInterval(() => {
@@ -656,6 +656,130 @@ const MiniJeux = (() => {
     };
     c.info.textContent = "Flèches / ZQSD : va de la case verte au drapeau 🏁 le plus vite possible"; dessiner(); c.raf(boucle);
     c.minuteur(() => { if (c.vivant()) c.terminer(performance.now() - t0 + dist() * 1500); });
+  }
+
+  // ---------- Mario Party : gonfle le ballon (5 ballons ; Espace = pomper, Entrée = encaisser) ----------
+  function ballon(c) {
+    const r = c.rng, N = 6, limites = Array.from({ length: N }, () => 3 + Math.floor(r() * 10));
+    let k = 0, pompes = 0, total = 0, mort = false;
+    const zone = el("div", "mj-pile"); c.scene.append(zone);
+    const cv = document.createElement("canvas"); cv.width = 520; cv.height = 340; cv.style.cssText = "display:block;margin:0 auto;max-width:100%;background:#0b1026;border-radius:14px"; zone.append(cv);
+    const g = cv.getContext("2d"); let secousse = 0, pop = 0, dernierPop = "";
+    const valeur = n => n * (n + 1) / 2;
+    const info = () => { c.info.textContent = `Ballon ${Math.min(k + 1, N)}/${N} · en jeu : ${valeur(pompes)} pt · encaissé : ${total} pt`; };
+    function dessiner() {
+      g.clearRect(0, 0, 520, 340); g.fillStyle = "#cbd5ff"; g.font = "bold 18px sans-serif"; g.textAlign = "center";
+      g.fillText("ESPACE = pomper (+1, +2, +3… points)    ENTRÉE = encaisser    Attention : il peut éclater !", 260, 28);
+      const rayon = 34 + pompes * 9 + (secousse ? Math.sin(Date.now() / 25) * 3 : 0), cx = 260 + (secousse ? Math.sin(Date.now() / 30) * 3 : 0), cy = 190;
+      if (pop > Date.now()) { g.font = "64px sans-serif"; g.fillText("💥", 260, 210); g.font = "bold 22px sans-serif"; g.fillStyle = "#f87171"; g.fillText("Pouf ! points perdus", 260, 280); }
+      else if (k < N) {
+        g.fillStyle = ["#ef4444", "#3b82f6", "#22c55e", "#f59e0b", "#a855f7", "#ec4899"][k % 6]; g.beginPath(); g.ellipse(cx, cy, rayon * 0.85, rayon, 0, 0, 7); g.fill();
+        g.fillStyle = "#ffffff55"; g.beginPath(); g.ellipse(cx - rayon * 0.3, cy - rayon * 0.35, rayon * 0.18, rayon * 0.28, 0.5, 0, 7); g.fill();
+        g.strokeStyle = "#e2e8f0"; g.beginPath(); g.moveTo(cx, cy + rayon); g.lineTo(cx, 330); g.stroke();
+        g.fillStyle = "#fff"; g.font = "bold 26px sans-serif"; g.fillText(valeur(pompes) + " pt", cx, cy + 8);
+      } else { g.font = "bold 30px sans-serif"; g.fillStyle = "#4ade80"; g.fillText(`Terminé : ${total} points`, 260, 190); }
+      if (dernierPop) { g.font = "16px sans-serif"; g.fillStyle = "#94a3b8"; g.fillText(dernierPop, 260, 318); }
+    }
+    function suivant() { k++; pompes = 0; if (k >= N) { c.terminer(total); } info(); }
+    function pomper() {
+      if (!c.vivant() || k >= N || pop > Date.now()) return;
+      pompes++; secousse = pompes > limites[k] - 3; c.bip && c.bip([[300 + pompes * 40, 0.05]], "triangle", 0.05);
+      if (pompes > limites[k]) { pop = Date.now() + 900; dernierPop = `ballon ${k + 1} éclaté (il tenait ${limites[k]} pompes)`; c.bip && c.bip([[120, 0.25]], "sawtooth", 0.08); pompes = 0; setTimeout(() => { if (c.vivant()) suivant(); }, 900); }
+      info();
+    }
+    function encaisser() {
+      if (!c.vivant() || k >= N || pop > Date.now() || pompes === 0) return;
+      total += valeur(pompes); dernierPop = `ballon ${k + 1} encaissé : +${valeur(pompes)} pt`; c.bip && c.bip([[880, 0.1]], "square", 0.06); secousse = false; suivant();
+    }
+    c.ecoute(document, "keydown", ev => { if (ev.code === "Space") { ev.preventDefault(); if (!ev.repeat) pomper(); } else if (ev.code === "Enter") { ev.preventDefault(); encaisser(); } });
+    const boucle = () => { if (!c.vivant()) return; dessiner(); c.raf(boucle); }; info(); boucle();
+    c.minuteur(() => { if (c.vivant()) c.terminer(total); });
+  }
+
+  // ---------- Mario Party : saute-corde (Espace pour sauter ; la corde accélère) ----------
+  function saute(c) {
+    const r = c.rng, passages = []; let t = 2200;
+    for (let i = 0; i < 120; i++) { passages.push(t); t += Math.max(520, 1350 - 34 * i) + r() * 260; }
+    const cv = document.createElement("canvas"); cv.width = 560; cv.height = 300; cv.style.cssText = "display:block;margin:10px auto;max-width:100%;background:#0b1026;border-radius:14px"; c.scene.append(cv);
+    const g = cv.getContext("2d"), t0 = performance.now(); let saut = -1000, i = 0, reussis = 0, fini = false, finAt = 0;
+    const SAUT = 470;
+    c.ecoute(document, "keydown", ev => { if (ev.code === "Space" || ev.code === "ArrowUp") { ev.preventDefault(); if (!fini && performance.now() - t0 - saut > SAUT + 60) { saut = performance.now() - t0; c.bip && c.bip([[500, 0.05]], "triangle", 0.04); } } });
+    function boucle() {
+      if (!c.vivant()) return; const now = performance.now() - t0;
+      while (!fini && i < passages.length && now >= passages[i]) {
+        const enAir = now - saut < SAUT && now - saut >= 0;
+        if (enAir) { reussis++; c.bip && c.bip([[700, 0.04]], "square", 0.04); i++; c.info.textContent = `${reussis} saut${reussis > 1 ? "s" : ""} réussi${reussis > 1 ? "s" : ""}`; }
+        else { fini = true; finAt = now; c.bip && c.bip([[150, 0.3]], "sawtooth", 0.08); setTimeout(() => { if (c.vivant()) c.terminer(reussis); }, 1000); }
+      }
+      g.clearRect(0, 0, 560, 300); g.fillStyle = "#1e293b"; g.fillRect(0, 240, 560, 60);
+      const h = Math.max(0, Math.sin(Math.min(1, (now - saut) / SAUT) * Math.PI)) * 90, py = 240 - 34 - h;
+      const prev = i ? passages[i - 1] : passages[0] - 1400, p = Math.max(0, Math.min(1, (now - prev) / ((passages[i] || prev + 1000) - prev)));
+      g.strokeStyle = "#facc15"; g.lineWidth = 5; g.beginPath(); g.moveTo(90, 190); g.quadraticCurveTo(280, 240 - (1 - Math.cos(p * Math.PI / 2)) * 240 * 0 - Math.cos(p * Math.PI / 2) * 200 + 40, 470, 190); g.stroke();
+      g.fillStyle = "#94a3b8"; g.fillRect(80, 180, 14, 62); g.fillRect(466, 180, 14, 62);
+      g.font = "40px sans-serif"; g.textAlign = "center"; g.fillText(fini ? "😵" : h > 5 ? "🤸" : "🧍", 280, py + 34);
+      g.fillStyle = "#cbd5ff"; g.font = "bold 18px sans-serif"; g.fillText("ESPACE pour sauter au moment où la corde arrive aux pieds !", 280, 28);
+      c.raf(boucle);
+    }
+    c.info.textContent = "0 saut réussi"; boucle();
+    c.minuteur(() => { if (c.vivant()) c.terminer(reussis); });
+  }
+
+  // ---------- Mario Party : panier de pièces (flèches ← → ; attention aux bombes) ----------
+  function pieces(c) {
+    const r = c.rng, L = 560, H = 360, objets = []; let t = 1000;
+    while (t < c.duree) { const alea = r(); objets.push({ t, x: 30 + r() * (L - 60), type: alea < 0.2 ? "bombe" : alea < 0.3 ? "or" : "piece", v: 150 + r() * 90 }); t += 260 + r() * 330 - Math.min(150, t / 300); }
+    const cv = document.createElement("canvas"); cv.width = L; cv.height = H; cv.style.cssText = "display:block;margin:6px auto;max-width:100%;background:#0b1026;border-radius:14px"; c.scene.append(cv);
+    const g = cv.getContext("2d"), t0 = performance.now(), touches = new Set(); let bx = L / 2, score = 0, prec = t0, flash = 0; const pris = new Set();
+    c.ecoute(document, "keydown", ev => { if (["ArrowLeft", "ArrowRight", "KeyA", "KeyD", "KeyQ"].includes(ev.code)) { ev.preventDefault(); touches.add(ev.code); } });
+    c.ecoute(document, "keyup", ev => touches.delete(ev.code));
+    const y = (o, now) => -20 + ((now - o.t) / 1000) * (o.v * 1.9);
+    function boucle() {
+      if (!c.vivant()) return; const now = performance.now(), dt = now - prec, tt = now - t0; prec = now;
+      const gauche = ["ArrowLeft", "KeyA", "KeyQ"].some(k => touches.has(k)), droite = ["ArrowRight", "KeyD"].some(k => touches.has(k));
+      bx = Math.max(36, Math.min(L - 36, bx + (droite - gauche) * dt * 0.46));
+      g.clearRect(0, 0, L, H);
+      objets.forEach((o, k) => {
+        if (pris.has(k) || tt < o.t) return; const oy = y(o, tt);
+        if (oy > H + 30) return;
+        if (oy > H - 58 && oy < H - 18 && Math.abs(o.x - bx) < 44) {
+          pris.add(k); const d = o.type === "bombe" ? -4 : o.type === "or" ? 3 : 1; score = Math.max(0, score + d); flash = o.type === "bombe" ? 1 : 0;
+          c.info.textContent = `${score} point${score > 1 ? "s" : ""}`; c.bip && c.bip(o.type === "bombe" ? [[130, 0.2]] : [[800 + d * 90, 0.05]], o.type === "bombe" ? "sawtooth" : "triangle", 0.06); return;
+        }
+        g.font = "30px sans-serif"; g.textAlign = "center"; g.fillText(o.type === "bombe" ? "💣" : o.type === "or" ? "🪙" : "🟡", o.x, oy);
+      });
+      g.fillStyle = flash > 0 ? "#ef4444" : "#7c3aed"; flash = Math.max(0, flash - dt / 400); g.fillRect(bx - 40, H - 36, 80, 22); g.fillStyle = "#ddd6fe"; g.fillRect(bx - 46, H - 40, 92, 6);
+      g.fillStyle = "#cbd5ff"; g.font = "bold 16px sans-serif"; g.textAlign = "left"; g.fillText("🟡 +1   🪙 +3   💣 −4      ← → pour bouger le panier", 8, 20);
+      c.raf(boucle);
+    }
+    c.info.textContent = "0 point"; boucle();
+    c.minuteur(() => { if (c.vivant()) c.terminer(score); });
+  }
+
+  // ---------- Mario Party : sprint alterné (alterne ← et → : une foulée par touche) ----------
+  function sprint(c) {
+    const N = 70, t0 = performance.now(); let pas = 0, derniere = "", erreurs = 0;
+    const zone = el("div", "mj-pile"); c.scene.append(zone);
+    const cv = document.createElement("canvas"); cv.width = 600; cv.height = 220; cv.style.cssText = "display:block;margin:6px auto;max-width:100%;background:#0b1026;border-radius:14px"; zone.append(cv);
+    const g = cv.getContext("2d");
+    const touche = ev => {
+      const k = ev.code === "ArrowLeft" || ev.code === "KeyQ" || ev.code === "KeyA" ? "G" : ev.code === "ArrowRight" || ev.code === "KeyD" ? "D" : null; if (!k) return;
+      ev.preventDefault(); if (ev.repeat || !c.vivant()) return;
+      if (k === derniere) { erreurs++; return; }
+      derniere = k; pas++; c.bip && c.bip([[260 + (pas % 2) * 80, 0.02]], "square", 0.03);
+      if (pas >= N) { dessiner(); c.terminer(performance.now() - t0 + erreurs * 120); }
+    };
+    c.ecoute(document, "keydown", touche);
+    function dessiner() {
+      g.clearRect(0, 0, 600, 220); g.fillStyle = "#14532d"; g.fillRect(0, 110, 600, 80);
+      g.fillStyle = "#fff"; for (let i = 0; i < 12; i++) g.fillRect(i * 52 + ((-pas * 6) % 52), 148, 26, 4);
+      g.fillStyle = "#334155"; g.fillRect(20, 60, 560, 14); g.fillStyle = "#22c55e"; g.fillRect(20, 60, 560 * pas / N, 14);
+      g.font = "34px sans-serif"; g.textAlign = "center"; g.fillText("🏁", 580, 64); g.fillText(pas % 2 ? "🏃" : "🏃‍♂️", 20 + 540 * pas / N, 140);
+      g.font = "bold 16px sans-serif"; g.fillStyle = "#cbd5ff"; g.fillText("Alterne ← et → (ou Q et D) le plus vite possible !  Même touche deux fois = ignoré", 300, 28);
+      g.fillStyle = derniere === "G" ? "#facc15" : "#475569"; g.fillRect(180, 190, 100, 22); g.fillStyle = derniere === "D" ? "#facc15" : "#475569"; g.fillRect(320, 190, 100, 22);
+    }
+    const boucle = () => { if (!c.vivant()) return; dessiner(); c.info.textContent = `${pas}/${N} foulées · ${((performance.now() - t0) / 1000).toFixed(1).replace(".", ",")} s`; c.raf(boucle); };
+    boucle();
+    c.minuteur(() => { if (c.vivant()) c.terminer(performance.now() - t0 + (N - pas) * 600 + erreurs * 120); });
   }
 
   return { demarrer, arreter, libelle };

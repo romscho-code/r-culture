@@ -237,6 +237,10 @@ const REFLEXES = {
   cible: { nom: "Premier clic", type: "Réflexes · Premier clic", detail: "Premier clic : celui qui clique le plus vite sur la cible gagne", desc: "Une cible apparaît quelque part : clique dessus le plus vite possible (5 cibles)." },
   chaine: { nom: "Cibles en chaîne", type: "Réflexes · Cibles en chaîne", detail: "Cibles en chaîne : 15 cibles touchées le plus vite possible", desc: "Touche 15 cibles à la suite, le plus rapide gagne." },
   pile: { nom: "Pile à l'heure", type: "Réflexes · Pile à l'heure", detail: "Pile à l'heure : stopper le chrono au plus près du temps demandé", desc: "Clique au plus près du temps demandé (ex. 2,00 s), chrono caché à la fin." },
+  ballon: { nom: "Gonfle le ballon", type: "Mini-jeux · Ballon", detail: "Gonfle le ballon : pomper sans faire éclater, encaisser au bon moment (6 ballons)", desc: "Pompe des ballons : plus tu pompes, plus ils valent de points… mais ils peuvent éclater ! Encaisse au bon moment." },
+  saute: { nom: "Saute-corde", type: "Mini-jeux · Saute-corde", detail: "Saute-corde : sauter la corde qui accélère, le plus longtemps possible", desc: "Saute au bon moment par-dessus la corde qui accélère : le plus de sauts réussis gagne." },
+  pieces: { nom: "Panier de pièces", type: "Mini-jeux · Pièces", detail: "Panier de pièces : attraper les pièces qui tombent, éviter les bombes", desc: "Déplace ton panier pour attraper les pièces (🟡 +1, 🪙 +3) et évite les bombes 💣 (−4)." },
+  sprint: { nom: "Sprint alterné", type: "Mini-jeux · Sprint", detail: "Sprint alterné : alterner ← et → le plus vite possible sur 70 foulées", desc: "Alterne les touches ← et → le plus vite possible pour courir 70 foulées : le plus rapide gagne." },
   taupes: { nom: "Taupes", type: "Réflexes · Taupes", detail: "Taupes : le plus de taupes touchées en 30 secondes", desc: "Tape les taupes qui sortent des trous pendant 30 s." },
   simon: { nom: "Simon", type: "Réflexes · Simon", detail: "Simon : répéter la plus longue suite de couleurs", desc: "Mémorise et répète une suite de couleurs de plus en plus longue." },
   calcul: { nom: "Calcul éclair", type: "Réflexes · Calcul éclair", detail: "Calcul éclair : 8 opérations résolues le plus vite possible", desc: "8 petits calculs de tête, le plus rapide gagne." },
@@ -309,6 +313,8 @@ CATEGORIES.push({
 
 // ---------- équipes : 2 équipes (rouge / bleue), seulement avec un nombre pair de joueurs ----------
 const EQUIPES = {
+  mimes: { nom: "Mimes et indices", type: "Équipes · Mimes et indices", detail: "Mimes et indices : faire deviner des mots par écrit sans les citer", desc: "Un joueur de l'équipe voit un mot secret et le fait deviner par écrit, sans jamais le citer : l'équipe qui trouve le plus de mots gagne (à partir de 4 joueurs)." },
+  intrus: { nom: "Qui est l'intrus ?", type: "Équipes · Qui est l'intrus", detail: "Qui est l'intrus ? : démasquer le joueur de son équipe qui a un autre mot", desc: "Dans chaque équipe, tous ont le même mot sauf l'intrus. Donnez un indice puis votez : l'équipe qui démasque le plus d'intrus gagne (à partir de 4 joueurs)." },
   dessin: { nom: "Dessin en équipe", type: "Équipes · Dessin", detail: "Dessin en équipe : l'équipe qui fait deviner le plus de mots gagne", desc: "Un joueur dessine (trait noir), ses coéquipiers devinent : l'équipe qui trouve le plus de mots gagne (à partir de 4 joueurs)." },
   taupes: { nom: "Taupes en équipe", type: "Équipes · Taupes", detail: "Taupes en équipe : total des taupes touchées par l'équipe", desc: "Tout le monde tape des taupes : on additionne les scores de l'équipe." },
   calcul: { nom: "Calcul éclair en équipe", type: "Équipes · Calcul éclair", detail: "Calcul éclair en équipe : temps total de l'équipe", desc: "8 calculs chacun : l'équipe au temps total le plus court gagne." },

@@ -279,3 +279,12 @@ Dans le salon, le bouton **« Copier le lien d'invitation »** donne une adresse
 ## Version 9j
 - Nouveau mini-jeu **Labyrinthe** (casse-têtes) : même labyrinthe pour tous, le plus rapide gagne.
 - Environ 120 questions en plus (sciences, sport, jeux vidéo, vrai/faux, émojis, expressions, clichés, fausses évidences).
+
+## Version 9k
+- Jeux d'équipe : **Mimes et indices**, **Qui est l'intrus ?** (mimeserveur.js, intrusserveur.js).
+- Mini-jeux façon Mario Party : Gonfle le ballon, Saute-corde, Panier de pièces, Sprint alterné.
+- Bouton « Abandonner la question » : la question passe quand TOUS les joueurs connectés ont cliqué.
+
+## Version 9l
+- **Supprimer une question (hôte)** : petit bouton 🗑 discret en bas à gauche, visible uniquement pour l'hôte et uniquement sur les questions de : personnes connues, matières scolaires, énigmes du Père Fouras, autres thèmes, estimation, pièges, listes à compléter (jamais sur les mini-jeux). Il faut cliquer deux fois (confirmation). La question n'est plus jamais proposée (fichier `questions-bannies.json`, qui est effacé quand Render redémarre le site gratuit).
+- **Niveaux et XP** : bouton « Mon profil » en haut à droite. L'XP (gagnée à la fin de chaque partie) est liée au pseudo et gardée dans le navigateur. 30 niveaux : têtes (18), couleurs de pseudo (simple → dégradé, néon, arc-en-ciel animé, or, galaxie, lave), cadres, thèmes de couleurs du site, titres. Les autres joueurs voient ta tête, ton pseudo stylé et ton niveau.
